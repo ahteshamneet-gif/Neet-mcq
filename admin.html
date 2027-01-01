@@ -6,6 +6,7 @@
   <title>Neet Micro Learning — Admin Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -45,7 +46,6 @@
 
   <!-- MAIN ADMIN APP -->
   <div id="adminApp" class="hidden min-h-screen flex flex-col md:flex-row">
-    <!-- Mobile Top Bar -->
     <div class="md:hidden bg-navy text-white px-4 py-3 flex justify-between items-center sticky top-0 z-40">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-emerald-500 font-bold flex items-center justify-center">N</div>
@@ -54,7 +54,6 @@
       <button onclick="toggleSidebar()" class="px-3 py-1.5 rounded-lg bg-white/10 text-sm font-semibold">Menu</button>
     </div>
 
-    <!-- Sidebar -->
     <aside id="sidebar" class="hidden md:flex fixed md:static inset-y-0 left-0 w-64 bg-navy text-slate-200 flex-col shrink-0 z-50 shadow-xl">
       <div class="p-5 border-b border-white/10 flex justify-between items-center">
         <div class="flex items-center gap-3">
@@ -70,7 +69,7 @@
         <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Overview</button>
         <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Students</button>
         <button onclick="switchTab('questions')" data-tab="questions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Question Bank</button>
-        <button onclick="switchTab('bulk')" data-tab="bulk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Safe Bulk Import</button>
+        <button onclick="switchTab('bulk')" data-tab="bulk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Bulk Import (+ Images)</button>
         <button onclick="switchTab('tests')" data-tab="tests" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Scheduled Tests</button>
         <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Sync & Settings</button>
       </nav>
@@ -82,7 +81,6 @@
       </div>
     </aside>
 
-    <!-- Main -->
     <main class="flex-1 p-4 md:p-8 overflow-y-auto">
       <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold max-w-md"></div>
 
@@ -154,7 +152,7 @@
         <div class="flex justify-between items-center">
           <div>
             <h2 class="text-2xl font-bold text-navy">Question Bank</h2>
-            <p class="text-sm text-slate-500">Standard NEET NCERT chapters, live student preview, and full edit support.</p>
+            <p class="text-sm text-slate-500">Images upload exclusively to GitHub (`ahteshamneet-gif/Neet-mcq`).</p>
           </div>
           <button id="cancelEditBtn" onclick="resetQForm()" class="hidden px-4 py-2 rounded-xl bg-slate-200 text-xs font-semibold">Cancel Edit</button>
         </div>
@@ -210,19 +208,16 @@
               <input id="qExplanation" type="text" placeholder="Explanation *" class="px-3 py-2 border rounded-xl text-sm" />
             </div>
 
-            <!-- Image Uploader (PNG/JPG/JPEG/WebP up to 5 MB) -->
+            <!-- GitHub-Only Image Uploader -->
             <div class="bg-slate-50 p-3.5 rounded-xl border border-dashed border-slate-300 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-slate-600">Diagram Image (PNG, JPG, JPEG, WebP • Max 5 MB)</span>
                 <span id="uploadStatus" class="text-[11px] font-semibold text-slate-500"></span>
               </div>
               <input id="qImageFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" class="text-xs w-full" />
-              <div class="flex flex-wrap gap-2">
-                <button type="button" id="btnUploadGitHub" onclick="uploadImage()" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold disabled:opacity-50">Upload to GitHub</button>
-                <button type="button" id="btnUploadSupa" onclick="uploadImageSupabase()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold disabled:opacity-50">Upload to Supabase Storage</button>
-              </div>
+              <button type="button" id="btnUploadGitHub" onclick="uploadImage()" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-semibold disabled:opacity-50">Upload to GitHub</button>
               <p id="uploadError" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg"></p>
-              <input id="qImageUrl" oninput="updateLivePreview()" type="text" placeholder="Auto-filled after upload, or paste image_url manually" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
+              <input id="qImageUrl" oninput="updateLivePreview()" type="text" placeholder="Auto-filled GitHub image_url, or paste manually" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
             </div>
 
             <button id="saveQBtn" onclick="saveQuestion()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Save Question to Cloud</button>
@@ -285,29 +280,64 @@
         </div>
       </section>
 
-      <!-- SAFE BULK IMPORT -->
+      <!-- BULK IMPORT WITH IMAGES (ZIP OR JSON + IMAGES) -->
       <section id="tab-bulk" class="tab-panel hidden space-y-6">
         <div>
-          <h2 class="text-2xl font-bold text-navy">Safe Bulk Import / Export</h2>
-          <p class="text-sm text-slate-500">Step 1 validates and previews without saving. Editing or clearing the box resets the preview automatically.</p>
+          <h2 class="text-2xl font-bold text-navy">Safe Bulk Import (+ GitHub Images)</h2>
+          <p class="text-sm text-slate-500">Upload a <strong>.zip</strong> (containing <code>questions.json</code> + images), OR paste JSON and select multiple image files below. Images are uploaded to <strong>GitHub only</strong>.</p>
         </div>
+
         <div class="card-smooth p-5 space-y-4">
-          <textarea id="bulkJson" oninput="invalidateBulkPreview()" rows="8" placeholder='[{"subject":"Physics","topic":"Kinematics","question":"...","options":["...","...","...","..."],"correct_index":1,"explanation":"..."}]' class="w-full p-4 border rounded-xl font-mono text-xs bg-slate-50"></textarea>
-          <div class="flex flex-wrap gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300 space-y-2">
+              <label class="text-xs font-bold text-navy block">Option A: Upload ZIP (questions.json + images)</label>
+              <input id="bulkZipFile" type="file" accept=".zip" onchange="handleBulkZipSelected()" class="text-xs w-full" />
+              <p id="zipStatus" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300 space-y-2">
+              <label class="text-xs font-bold text-navy block">Option B: Select Multiple Image Files (match image_file)</label>
+              <input id="bulkImageFiles" type="file" multiple accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="handleBulkImagesSelected()" class="text-xs w-full" />
+              <p id="multiImgStatus" class="text-[11px] text-slate-500"></p>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-slate-600">JSON Questions (auto-filled from ZIP, or paste directly)</label>
+            <textarea id="bulkJson" oninput="invalidateBulkPreview()" rows="8" placeholder='[{"subject":"Physics","topic":"Optics","difficulty":"Medium","q_type":"Diagram-Based","question":"Find focal length...","image_file":"diagram-01.png","options":["10 cm","20 cm","30 cm","40 cm"],"correct_index":1,"explanation":"Using lens formula..."}]' class="w-full p-4 border rounded-xl font-mono text-xs bg-slate-50"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-3 items-center">
             <button onclick="validateAndPreview()" class="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:opacity-90">1. Validate & Preview</button>
             <button id="confirmImportBtn" onclick="confirmImport()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">2. Confirm Import</button>
             <button onclick="exportBankJson()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-navy text-sm font-bold hover:bg-slate-300">Export Full Bank (.json)</button>
+            <span id="bulkProgress" class="text-xs font-bold text-navy"></span>
           </div>
         </div>
+
         <div id="previewPanel" class="hidden card-smooth p-5 space-y-4">
           <div class="grid grid-cols-3 gap-3 text-center text-xs">
             <div class="bg-emerald-50 p-3 rounded-xl text-emerald-800 font-bold" id="pvValidCount">Valid: 0</div>
             <div class="bg-amber-50 p-3 rounded-xl text-amber-800 font-bold" id="pvDupCount">Duplicates: 0</div>
             <div class="bg-rose-50 p-3 rounded-xl text-rose-700 font-bold" id="pvErrCount">Errors: 0</div>
           </div>
-          <div id="pvMessages" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs min-w-[640px]">
+              <thead class="bg-slate-50 border-b text-slate-500 uppercase">
+                <tr>
+                  <th class="p-2.5">#</th>
+                  <th class="p-2.5">Status</th>
+                  <th class="p-2.5">Subject / Chapter</th>
+                  <th class="p-2.5">Question</th>
+                  <th class="p-2.5">Image</th>
+                  <th class="p-2.5">Details</th>
+                </tr>
+              </thead>
+              <tbody id="pvTableBody" class="divide-y"></tbody>
+            </table>
+          </div>
         </div>
-        <div id="importResultPanel" class="hidden bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-sm text-emerald-900"></div>
+
+        <div id="importResultPanel" class="hidden bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-sm text-emerald-900 space-y-1"></div>
       </section>
 
       <!-- SCHEDULED TESTS -->
@@ -327,7 +357,7 @@
         <h2 class="text-2xl font-bold text-navy">Cloud Sync & Settings</h2>
         <div class="card-smooth p-6 space-y-3 text-sm">
           <p><strong>Cloud Status:</strong> <span id="settingsCloudState" class="font-bold text-navy">Checking...</span></p>
-          <p class="text-slate-500 text-xs">Supabase URL and public anon key are loaded automatically from Vercel Environment Variables via <code>/api/config</code>. No secret keys are stored in this page.</p>
+          <p class="text-slate-500 text-xs">Supabase stores only question data and the public GitHub <code>image_url</code>. Images are stored exclusively in GitHub (<code>ahteshamneet-gif/Neet-mcq</code>).</p>
           <div class="flex flex-wrap gap-3 pt-2">
             <button onclick="loadAllFromCloud()" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold">Re-sync Everything from Supabase</button>
           </div>
@@ -346,14 +376,17 @@ const CHAPTERS = {
 
 const ALLOWED_IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp'];
 const ALLOWED_IMAGE_MIME = ['image/png', 'image/jpeg', 'image/webp'];
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-const SUPA_BUCKET = 'neet-images';
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const VALID_SUBS = ['Physics', 'Chemistry', 'Botany', 'Zoology'];
 
 let adminToken = sessionStorage.getItem('nml_admin_token') || '';
 let supa = null, examDateStr = '2027-05-02T14:00:00';
 let students = [], questions = [], scheduled = [], attempts = [];
-let editingId = null, previewValid = [];
-const VALID_SUBS = ['Physics', 'Chemistry', 'Botany', 'Zoology'];
+let editingId = null;
+
+// Bulk import state
+let bulkImageMap = new Map(); // lowercase basename -> { name, mimeType, base64, size, previewUrl }
+let previewValid = [];
 
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -491,8 +524,7 @@ function populateChapterDropdown(subId, chapId, customId) {
 }
 
 function toggleCustomChapter(chapId, customId) {
-  const isOther = document.getElementById(chapId).value === '__other__';
-  document.getElementById(customId).classList.toggle('hidden', !isOther);
+  document.getElementById(customId).classList.toggle('hidden', document.getElementById(chapId).value !== '__other__');
 }
 
 function populateFilterChapters() {
@@ -526,62 +558,49 @@ function updateLivePreview() {
   }
 }
 
-// ---------- IMAGE VALIDATION & UPLOADS ----------
+// ---------- MANUAL GITHUB IMAGE UPLOAD ----------
 function setUploadUI(busy, statusText = '', errorText = '') {
   document.getElementById('btnUploadGitHub').disabled = busy;
-  document.getElementById('btnUploadSupa').disabled = busy;
   document.getElementById('uploadStatus').textContent = statusText;
   const errEl = document.getElementById('uploadError');
   if (errorText) { errEl.textContent = errorText; errEl.classList.remove('hidden'); }
   else { errEl.textContent = ''; errEl.classList.add('hidden'); }
 }
 
-function validateSelectedImage() {
-  const file = document.getElementById('qImageFile').files[0];
-  if (!file) {
-    setUploadUI(false, '', 'Please select an image file first (PNG, JPG, JPEG, or WebP).');
-    return null;
-  }
+function validateFileObj(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (!ALLOWED_IMAGE_EXT.includes(ext) || (file.type && !ALLOWED_IMAGE_MIME.includes(file.type.toLowerCase()))) {
-    setUploadUI(false, '', `Invalid file type "${file.name}". Only PNG, JPG, JPEG, or WebP images are accepted.`);
-    return null;
+    return `Invalid file type "${file.name}". Only PNG, JPG, JPEG, or WebP images are allowed.`;
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    const mb = (file.size / (1024 * 1024)).toFixed(2);
-    setUploadUI(false, '', `File is too large (${mb} MB). Maximum allowed size is 5 MB.`);
-    return null;
+    return `"${file.name}" is ${(file.size / (1024*1024)).toFixed(2)} MB (max 5 MB).`;
   }
-  return file;
+  return null;
 }
 
-function makeUniqueFilename(originalName) {
-  const ext = (originalName.split('.').pop() || 'png').toLowerCase();
-  const base = originalName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'diagram';
-  const rand = Math.random().toString(36).slice(2, 10);
-  return `${Date.now()}_${rand}_${base}.${ext}`;
+async function uploadToGitHubApi(filename, mimeType, contentBase64) {
+  const res = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+    body: JSON.stringify({ filename, mimeType, contentBase64 })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `GitHub upload failed (HTTP ${res.status}).`);
+  return data.url;
 }
 
 async function uploadImage() {
-  const file = validateSelectedImage();
-  if (!file) return;
+  const file = document.getElementById('qImageFile').files[0];
+  if (!file) return setUploadUI(false, '', 'Please select an image file first.');
+  const err = validateFileObj(file);
+  if (err) return setUploadUI(false, '', err);
   setUploadUI(true, 'Uploading to GitHub...', '');
   const reader = new FileReader();
   reader.onerror = () => setUploadUI(false, '', 'Could not read the selected file.');
   reader.onload = async () => {
     try {
-      const res = await fetch('/api/upload-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
-        body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type,
-          contentBase64: reader.result.split(',')[1]
-        })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status}).`);
-      document.getElementById('qImageUrl').value = data.url;
+      const url = await uploadToGitHubApi(file.name, file.type, reader.result.split(',')[1]);
+      document.getElementById('qImageUrl').value = url;
       document.getElementById('qImageFile').value = '';
       updateLivePreview();
       setUploadUI(false, 'Uploaded to GitHub!', '');
@@ -592,37 +611,6 @@ async function uploadImage() {
     }
   };
   reader.readAsDataURL(file);
-}
-
-async function uploadImageSupabase() {
-  if (!supa) { setUploadUI(false, '', 'Supabase is not connected.'); return; }
-  const file = validateSelectedImage();
-  if (!file) return;
-  setUploadUI(true, 'Uploading to Supabase...', '');
-  try {
-    const path = `diagrams/${makeUniqueFilename(file.name)}`;
-    const { error } = await supa.storage.from(SUPA_BUCKET).upload(path, file, {
-      cacheControl: '31536000',
-      upsert: false,
-      contentType: file.type || 'image/png'
-    });
-    if (error) {
-      let msg = error.message || 'Supabase Storage upload failed.';
-      if (/bucket not found/i.test(msg)) msg = `Bucket "${SUPA_BUCKET}" does not exist yet. Run the Supabase Storage SQL to create it.`;
-      else if (/row-level security|policy/i.test(msg)) msg = `Storage upload blocked by RLS policy on "${SUPA_BUCKET}". Run the storage policy SQL in Supabase.`;
-      throw new Error(msg);
-    }
-    const { data: pub } = supa.storage.from(SUPA_BUCKET).getPublicUrl(path);
-    if (!pub || !pub.publicUrl) throw new Error('Could not get public URL from Supabase Storage.');
-    document.getElementById('qImageUrl').value = pub.publicUrl;
-    document.getElementById('qImageFile').value = '';
-    updateLivePreview();
-    setUploadUI(false, 'Uploaded to Supabase!', '');
-    toast('Image uploaded to Supabase Storage!');
-  } catch (e) {
-    setUploadUI(false, '', e.message);
-    toast('Upload failed — your question text is safe.', 'error');
-  }
 }
 
 // ---------- STUDENTS ----------
@@ -643,7 +631,7 @@ async function createStudent() {
   const { error } = await supa.from('neet_students').insert({ student_id, name, email, password: hashed });
   if (error) { setSyncStatus('ok', 'Connected'); return toast('Error: ' + error.message, 'error'); }
   const banner = document.getElementById('createdBanner');
-  banner.innerHTML = `<strong>Student Created!</strong> Share these login details now (password will not be shown again): <span class="font-mono font-bold">ID: ${esc(student_id)}</span> | <span class="font-mono font-bold">Temp Password: ${esc(rawPass)}</span>`;
+  banner.innerHTML = `<strong>Student Created!</strong> Share now (password will not be shown again): <span class="font-mono font-bold">ID: ${esc(student_id)}</span> | <span class="font-mono font-bold">Temp Password: ${esc(rawPass)}</span>`;
   banner.classList.remove('hidden');
   ['stuName','stuEmail','stuId','stuPass'].forEach(id => document.getElementById(id).value = '');
   await loadAllFromCloud();
@@ -656,7 +644,7 @@ async function resetStudentPassword(sid) {
   const hashed = await sha256(newPass);
   const { error } = await supa.from('neet_students').update({ password: hashed }).eq('student_id', sid);
   if (error) return toast('Reset failed: ' + error.message, 'error');
-  toast(`Password reset for ${sid}. Share the new password now.`);
+  toast(`Password reset for ${sid}.`);
 }
 
 async function deleteStudent(sid) {
@@ -753,26 +741,107 @@ async function deleteQuestion(id) {
   toast('Question deleted.');
 }
 
-// ---------- SAFE BULK IMPORT ----------
+// ---------- BULK IMPORT WITH IMAGES (ZIP + MULTI-FILE) ----------
 function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function extToMime(ext) {
+  if (ext === 'png') return 'image/png';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'webp') return 'image/webp';
+  return 'application/octet-stream';
+}
 
 function invalidateBulkPreview() {
   previewValid = [];
   document.getElementById('previewPanel').classList.add('hidden');
-  document.getElementById('pvMessages').innerHTML = '';
+  document.getElementById('pvTableBody').innerHTML = '';
   document.getElementById('confirmImportBtn').disabled = true;
+  document.getElementById('bulkProgress').textContent = '';
+}
+
+async function handleBulkZipSelected() {
+  invalidateBulkPreview();
+  bulkImageMap.clear();
+  const file = document.getElementById('bulkZipFile').files[0];
+  const st = document.getElementById('zipStatus');
+  if (!file) { st.textContent = ''; return; }
+  if (!window.JSZip) { st.textContent = 'ZIP library failed to load.'; return; }
+
+  st.textContent = 'Extracting ZIP...';
+  try {
+    const zip = await JSZip.loadAsync(file);
+    let jsonText = '';
+    let imgCount = 0;
+
+    for (const [entryPath, entry] of Object.entries(zip.files)) {
+      if (entry.dir || entryPath.includes('__MACOSX/')) continue;
+      const base = entryPath.split('/').pop();
+      const lower = base.toLowerCase();
+      if (lower.endsWith('.json') && !jsonText) {
+        jsonText = await entry.async('string');
+      } else {
+        const ext = lower.split('.').pop();
+        if (ALLOWED_IMAGE_EXT.includes(ext)) {
+          const base64 = await entry.async('base64');
+          const mimeType = extToMime(ext);
+          bulkImageMap.set(lower, {
+            name: base,
+            mimeType,
+            base64,
+            previewUrl: `data:${mimeType};base64,${base64}`
+          });
+          imgCount++;
+        }
+      }
+    }
+
+    if (jsonText) document.getElementById('bulkJson').value = jsonText;
+    st.textContent = `Loaded ${imgCount} image(s) from ZIP${jsonText ? ' + JSON' : ' (no JSON found)'}.`;
+    toast(`ZIP extracted: ${imgCount} images ready.`);
+  } catch (e) {
+    st.textContent = 'ZIP extract error: ' + e.message;
+    toast('Failed to read ZIP file.', 'error');
+  }
+}
+
+async function handleBulkImagesSelected() {
+  invalidateBulkPreview();
+  bulkImageMap.clear();
+  const files = Array.from(document.getElementById('bulkImageFiles').files || []);
+  const st = document.getElementById('multiImgStatus');
+  if (!files.length) { st.textContent = ''; return; }
+
+  let loaded = 0, rejected = 0;
+  for (const f of files) {
+    const err = validateFileObj(f);
+    if (err) { rejected++; continue; }
+    const dataUrl = await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.readAsDataURL(f);
+    });
+    const base64 = dataUrl.split(',')[1];
+    bulkImageMap.set(f.name.toLowerCase(), {
+      name: f.name,
+      mimeType: f.type || extToMime((f.name.split('.').pop() || '').toLowerCase()),
+      base64,
+      previewUrl: dataUrl
+    });
+    loaded++;
+  }
+  st.textContent = `Loaded ${loaded} valid image(s)${rejected ? ` (${rejected} skipped: invalid type or >5 MB)` : ''}.`;
 }
 
 function validateAndPreview() {
   previewValid = [];
   const raw = document.getElementById('bulkJson').value.trim();
   const pvPanel = document.getElementById('previewPanel');
-  const pvMsgs = document.getElementById('pvMessages');
+  const pvBody = document.getElementById('pvTableBody');
   document.getElementById('importResultPanel').classList.add('hidden');
+  document.getElementById('bulkProgress').textContent = '';
 
   if (!raw) {
     invalidateBulkPreview();
-    return toast('Paste JSON questions first.', 'warn');
+    return toast('Paste JSON or upload a ZIP first.', 'warn');
   }
 
   let arr;
@@ -787,13 +856,14 @@ function validateAndPreview() {
   const existingKeys = new Set(questions.map(q => `${q.subject}|${norm(q.question)}`));
   const seenInPaste = new Set();
   let dupCount = 0, errCount = 0;
-  const logs = [];
+  const rowsHtml = [];
 
   arr.forEach((item, idx) => {
     const n = idx + 1;
     const errs = [];
     const warns = [];
-    if (!VALID_SUBS.includes(item.subject)) errs.push(`Invalid subject "${esc(item.subject)}"`);
+
+    if (!VALID_SUBS.includes(item.subject)) errs.push(`Invalid subject "${item.subject}"`);
     if (!item.topic || !String(item.topic).trim()) errs.push('Missing topic');
     if (!item.question || !String(item.question).trim()) errs.push('Missing question');
     if (!item.explanation || !String(item.explanation).trim()) errs.push('Missing explanation');
@@ -802,51 +872,94 @@ function validateAndPreview() {
     } else {
       item.options.forEach((o, oi) => {
         const lower = String(o).toLowerCase();
-        if (lower.includes('all of the above') || lower.includes('none of the above')) errs.push(`Option ${String.fromCharCode(65+oi)} rejected ("All/None of the above")`);
+        if (lower.includes('all of the above') || lower.includes('none of the above')) errs.push(`Option ${String.fromCharCode(65+oi)} rejected`);
         if (/^\d+\.\s/.test(String(o).trim())) warns.push(`Option ${String.fromCharCode(65+oi)} starts with number+dot`);
       });
     }
     if (![0,1,2,3].includes(Number(item.correct_index))) errs.push('correct_index must be 0-3');
     if (VALID_SUBS.includes(item.subject) && item.topic && !(CHAPTERS[item.subject] || []).includes(item.topic)) {
-      warns.push(`Topic "${esc(item.topic)}" not in standard NCERT list`);
+      warns.push(`Non-standard chapter "${item.topic}"`);
     }
+
+    // Image matching logic
+    const imgFileName = item.image_file ? String(item.image_file).trim() : '';
+    const existingUrl = item.image_url ? String(item.image_url).trim() : '';
+    let matchedImg = null;
+    if (imgFileName) {
+      matchedImg = bulkImageMap.get(imgFileName.toLowerCase()) || null;
+      if (!matchedImg) errs.push(`Image missing: "${imgFileName}" not found in ZIP/selected files`);
+    }
+    if ((item.q_type === 'Diagram-Based') && !existingUrl && !matchedImg) {
+      errs.push('Diagram-Based question requires image_file or image_url');
+    }
+
+    const thumbHtml = matchedImg
+      ? `<img src="${matchedImg.previewUrl}" class="w-12 h-10 object-cover rounded border" alt="thumb" />`
+      : existingUrl
+      ? `<img src="${esc(existingUrl)}" class="w-12 h-10 object-cover rounded border" alt="url" />`
+      : `<span class="text-slate-300">—</span>`;
 
     if (errs.length) {
       errCount++;
-      logs.push(`<div class="p-2 rounded bg-rose-50 text-rose-800 border border-rose-200"><strong>Q${n} Error:</strong> ${errs.join('; ')}</div>`);
+      rowsHtml.push(`<tr class="bg-rose-50/60">
+        <td class="p-2.5 font-mono">${n}</td>
+        <td class="p-2.5 font-bold text-rose-700">ERROR</td>
+        <td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td>
+        <td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td>
+        <td class="p-2.5">${thumbHtml}</td>
+        <td class="p-2.5 text-rose-700">${esc(errs.join('; '))}</td>
+      </tr>`);
       return;
     }
 
     const key = `${item.subject}|${norm(item.question)}`;
     if (existingKeys.has(key) || seenInPaste.has(key)) {
       dupCount++;
-      logs.push(`<div class="p-2 rounded bg-amber-50 text-amber-800 border border-amber-200"><strong>Q${n} Duplicate:</strong> Skipped ("${esc(String(item.question).slice(0,55))}...")</div>`);
+      rowsHtml.push(`<tr class="bg-amber-50/60">
+        <td class="p-2.5 font-mono">${n}</td>
+        <td class="p-2.5 font-bold text-amber-700">DUPLICATE</td>
+        <td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td>
+        <td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td>
+        <td class="p-2.5">${thumbHtml}</td>
+        <td class="p-2.5 text-amber-700">Already exists (skipped)</td>
+      </tr>`);
       return;
     }
     seenInPaste.add(key);
 
-    if (warns.length) logs.push(`<div class="p-2 rounded bg-sky-50 text-sky-800 border border-sky-200"><strong>Q${n} Warning:</strong> ${warns.join('; ')}</div>`);
-
     previewValid.push({
-      subject: item.subject,
-      topic: String(item.topic).trim(),
-      question: String(item.question).trim(),
-      options: item.options.map(o => String(o).trim()),
-      correct_index: Number(item.correct_index),
-      explanation: String(item.explanation).trim(),
-      difficulty: item.difficulty || 'Medium',
-      q_type: item.q_type || 'Single Correct',
-      image_url: item.image_url || null,
-      class_level: item.class_level ? String(item.class_level) : null,
-      pyq_year: item.pyq_year ? String(item.pyq_year) : null,
-      ncert_chapter: item.ncert_chapter || null
+      rowNum: n,
+      matchedImg,
+      payload: {
+        subject: item.subject,
+        topic: String(item.topic).trim(),
+        question: String(item.question).trim(),
+        options: item.options.map(o => String(o).trim()),
+        correct_index: Number(item.correct_index),
+        explanation: String(item.explanation).trim(),
+        difficulty: item.difficulty || 'Medium',
+        q_type: item.q_type || 'Single Correct',
+        image_url: existingUrl || null,
+        class_level: item.class_level ? String(item.class_level) : null,
+        pyq_year: item.pyq_year ? String(item.pyq_year) : null,
+        ncert_chapter: item.ncert_chapter || null
+      }
     });
+
+    rowsHtml.push(`<tr class="bg-emerald-50/40">
+      <td class="p-2.5 font-mono">${n}</td>
+      <td class="p-2.5 font-bold text-emerald-700">VALID</td>
+      <td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td>
+      <td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td>
+      <td class="p-2.5">${thumbHtml}</td>
+      <td class="p-2.5 text-sky-700">${esc(warns.join('; '))}</td>
+    </tr>`);
   });
 
   document.getElementById('pvValidCount').textContent = `Valid: ${previewValid.length}`;
   document.getElementById('pvDupCount').textContent = `Duplicates: ${dupCount}`;
   document.getElementById('pvErrCount').textContent = `Errors: ${errCount}`;
-  pvMsgs.innerHTML = logs.length ? logs.join('') : '<p class="text-emerald-700 font-semibold">All questions are valid and ready to import!</p>';
+  pvBody.innerHTML = rowsHtml.join('');
   pvPanel.classList.remove('hidden');
   document.getElementById('confirmImportBtn').disabled = previewValid.length === 0;
 }
@@ -854,24 +967,66 @@ function validateAndPreview() {
 async function confirmImport() {
   if (!previewValid.length || !supa) return;
   const btn = document.getElementById('confirmImportBtn');
+  const prog = document.getElementById('bulkProgress');
   btn.disabled = true;
-  setSyncStatus('syncing', 'Importing to cloud...');
-  let inserted = 0, failed = 0;
-  const chunk = 50;
-  for (let i = 0; i < previewValid.length; i += chunk) {
-    const slice = previewValid.slice(i, i + chunk);
-    const { data, error } = await supa.from('neet_questions').insert(slice).select();
-    if (error) failed += slice.length;
-    else inserted += (data ? data.length : slice.length);
+  setSyncStatus('syncing', 'Importing...');
+
+  const imgItems = previewValid.filter(x => x.matchedImg);
+  let imagesUploaded = 0, imgFailed = 0, inserted = 0, dbFailed = 0;
+  const failReasons = [];
+  const readyToInsert = [];
+
+  // 1. Upload matched images to GitHub one by one (skip only the failed row)
+  for (let i = 0; i < previewValid.length; i++) {
+    const entry = previewValid[i];
+    if (entry.matchedImg) {
+      const imgNum = ++imagesUploaded;
+      prog.textContent = `Uploading image ${imgNum}/${imgItems.length} to GitHub...`;
+      try {
+        const ghUrl = await uploadToGitHubApi(entry.matchedImg.name, entry.matchedImg.mimeType, entry.matchedImg.base64);
+        entry.payload.image_url = ghUrl;
+        readyToInsert.push(entry.payload);
+      } catch (e) {
+        imagesUploaded--;
+        imgFailed++;
+        failReasons.push(`Q${entry.rowNum} image failed (${entry.matchedImg.name}): ${e.message}`);
+      }
+    } else {
+      readyToInsert.push(entry.payload);
+    }
   }
+
+  // 2. Insert valid questions with final GitHub image_url into Supabase
+  prog.textContent = `Saving ${readyToInsert.length} questions to Supabase...`;
+  const chunk = 50;
+  for (let i = 0; i < readyToInsert.length; i += chunk) {
+    const slice = readyToInsert.slice(i, i + chunk);
+    const { data, error } = await supa.from('neet_questions').insert(slice).select();
+    if (error) {
+      dbFailed += slice.length;
+      failReasons.push(`Supabase batch error: ${error.message}`);
+    } else {
+      inserted += (data ? data.length : slice.length);
+    }
+  }
+
   await loadAllFromCloud();
   const resEl = document.getElementById('importResultPanel');
   const breakdown = VALID_SUBS.map(s => `${s}: ${questions.filter(q => q.subject === s).length}`).join(' • ');
-  resEl.innerHTML = `<strong>Synced to Supabase!</strong> Inserted: <strong>${inserted}</strong> | Failed: <strong>${failed}</strong> | New Total: <strong>${questions.length}</strong><br/><span class="text-xs">${breakdown}</span>`;
+  resEl.innerHTML = `
+    <div><strong>Import Complete!</strong> Images uploaded to GitHub: <strong>${imagesUploaded}</strong> | Questions inserted: <strong>${inserted}</strong> | Failed: <strong>${imgFailed + dbFailed}</strong> | New Bank Total: <strong>${questions.length}</strong></div>
+    <div class="text-xs">${breakdown}</div>
+    ${failReasons.length ? `<div class="text-xs text-rose-700 pt-1"><strong>Skipped reasons:</strong><br/>${failReasons.map(esc).join('<br/>')}</div>` : ''}
+  `;
   resEl.classList.remove('hidden');
   document.getElementById('bulkJson').value = '';
+  document.getElementById('bulkZipFile').value = '';
+  document.getElementById('bulkImageFiles').value = '';
+  document.getElementById('zipStatus').textContent = '';
+  document.getElementById('multiImgStatus').textContent = '';
+  bulkImageMap.clear();
   invalidateBulkPreview();
-  toast(`Imported ${inserted} questions to cloud!`);
+  toast(`Done! ${inserted} questions & ${imagesUploaded} images synced.`);
 }
 
 function exportBankJson() {
