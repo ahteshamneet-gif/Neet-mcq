@@ -1,0 +1,1519 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neet Micro Learning — Student Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS v2 (Optional Cloud Sync) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#0F2942',
+              light: '#1B3F62',
+              dark: '#091A2B',
+            },
+            slatebg: '#F8FAFC',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F2942;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="app.goDashboard()">
+        <div class="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shadow-sm shrink-0">
+          <i class="fa-solid fa-layer-group text-lg text-emerald-400"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-display font-bold text-navy text-sm sm:text-base tracking-tight">
+            Neet <span class="text-emerald-600">Micro Learning</span>
+          </div>
+          <div class="text-[11px] text-slate-500 hidden sm:block">Focused 120-Day NEET 2027 Portal</div>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs (shown when logged in & not in active CBT) -->
+      <nav id="header-nav" class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button onclick="app.setTab('home')" data-nav="home" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Dashboard</button>
+        <button onclick="app.setTab('history')" data-nav="history" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Past Attempts</button>
+      </nav>
+
+      <!-- Right Controls: Mini Countdown, Sync Status, Logout -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden lg:inline-flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-full text-xs font-semibold text-navy">
+          <i class="fa-regular fa-clock text-emerald-600"></i>
+          <span>NEET:</span>
+          <span id="nav-countdown" class="font-display font-bold text-emerald-700">--d --h --m</span>
+        </div>
+
+        <button onclick="app.syncCloud(false)" id="sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition" title="Refresh / Sync with Supabase if configured">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="sync-text" class="hidden sm:inline">Offline Mode</span>
+        </button>
+
+        <button id="logout-btn" onclick="app.logout()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 border border-slate-200 transition">
+          <i class="fa-solid fa-right-from-bracket sm:mr-1"></i><span class="hidden sm:inline">Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE BOTTOM NAV (Logged-in non-CBT) -->
+  <div id="mobile-nav" class="hidden md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-around shadow-lg">
+    <button onclick="app.setTab('home')" data-mnav="home" class="flex flex-col items-center gap-1 text-xs font-semibold px-4 py-1 rounded-xl">
+      <i class="fa-solid fa-house text-sm"></i><span>Home</span>
+    </button>
+    <button onclick="app.setTab('history')" data-mnav="history" class="flex flex-col items-center gap-1 text-xs font-semibold px-4 py-1 rounded-xl">
+      <i class="fa-solid fa-clock-rotate-left text-sm"></i><span>History</span>
+    </button>
+    <button onclick="app.openQuickDrillModal()" class="flex flex-col items-center gap-1 text-xs font-semibold px-4 py-1 rounded-xl text-emerald-700">
+      <i class="fa-solid fa-bolt text-sm"></i><span>Quick Drill</span>
+    </button>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- IMAGE ZOOM MODAL (LIGHTBOX) -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-slate-900/90 backdrop-blur-sm items-center justify-center p-4" onclick="app.closeLightbox()">
+    <button class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition" onclick="app.closeLightbox()">
+      <i class="fa-solid fa-xmark text-xl"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="Question Diagram" class="max-h-[85vh] max-w-[92vw] rounded-2xl bg-white p-2 shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- SUBMIT / CONFIRM MODAL -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+      <h3 id="confirm-title" class="font-display font-bold text-lg text-navy mb-2">Confirm</h3>
+      <div id="confirm-body" class="text-sm text-slate-600 mb-6"></div>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="app.resolveConfirm(false)" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
+        <button onclick="app.resolveConfirm(true)" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-navy hover:bg-navy-light text-white shadow-sm transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM QUICK DRILL MODAL -->
+  <div id="drill-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4" onclick="app.closeQuickDrillModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 fade-in" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display font-bold text-lg text-navy">Custom Quick Drill</h3>
+          <p class="text-xs text-slate-500">Pick your subject, duration, and study mode.</p>
+        </div>
+        <button onclick="app.closeQuickDrillModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="app.startQuickDrill(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Subject</label>
+          <select id="qd-subject" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-navy outline-none">
+            <option value="All">All Subjects (Mixed)</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Botany">Botany</option>
+            <option value="Zoology">Zoology</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Duration</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="qd-mins" value="15" checked class="peer sr-only" />
+              <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 peer-checked:bg-navy peer-checked:text-white peer-checked:border-navy transition">15 Mins</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="qd-mins" value="30" class="peer sr-only" />
+              <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 peer-checked:bg-navy peer-checked:text-white peer-checked:border-navy transition">30 Mins</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="qd-mins" value="45" class="peer sr-only" />
+              <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 peer-checked:bg-navy peer-checked:text-white peer-checked:border-navy transition">45 Mins</div>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mode</label>
+          <select id="qd-mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-navy outline-none">
+            <option value="practice">Practice Mode (Instant explanation)</option>
+            <option value="exam">Exam Mode (Score & review at end)</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+          <i class="fa-solid fa-play mr-1.5"></i>Start Quick Drill
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION ROOT -->
+  <main id="app-root" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8"></main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 mt-auto hidden md:block">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between text-xs text-slate-500">
+      <div><strong class="text-navy">Neet Micro Learning</strong> • 120-Day Focused NEET 2027 Preparation</div>
+      <div>Every question revised today is +5 marks saved on exam day.</div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // SHARED LOCALSTORAGE KEYS (Identical to admin.html)
+    // =========================================================================
+    const KEYS = {
+      SETTINGS: 'neet27_settings',
+      STUDENTS: 'neet27_students',
+      QUESTIONS: 'neet27_questions',
+      SCHEDULED: 'neet27_scheduled',
+      ATTEMPTS: 'neet27_attempts',
+      SESSION: 'neet27_active_student'
+    };
+
+    const IMG_FALLBACK = 'https://placehold.co/480x220/F1F5F9/0F2942?text=Diagram+Unavailable';
+
+    // =========================================================================
+    // CLEAN INLINE SVG DIAGRAMS FOR IMAGE-BASED QUESTIONS
+    // =========================================================================
+    const SVG_CIRCUIT = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">
+        <rect width="420" height="190" fill="#ffffff" rx="12"/>
+        <text x="210" y="22" font-family="Arial" font-size="13" font-weight="bold" fill="#0F2942" text-anchor="middle">Balanced Wheatstone Bridge Network</text>
+        <line x1="60" y1="95" x2="110" y2="95" stroke="#0F2942" stroke-width="2.5"/>
+        <text x="42" y="100" font-family="Arial" font-size="14" font-weight="bold" fill="#0F2942">A</text>
+        <line x1="110" y1="95" x2="210" y2="42" stroke="#0F2942" stroke-width="2.5"/>
+        <line x1="210" y1="42" x2="310" y2="95" stroke="#0F2942" stroke-width="2.5"/>
+        <line x1="110" y1="95" x2="210" y2="148" stroke="#0F2942" stroke-width="2.5"/>
+        <line x1="210" y1="148" x2="310" y2="95" stroke="#0F2942" stroke-width="2.5"/>
+        <line x1="210" y1="42" x2="210" y2="148" stroke="#059669" stroke-width="2.5" stroke-dasharray="5,3"/>
+        <rect x="192" y="83" width="36" height="22" fill="#ECFDF5" stroke="#059669" rx="4"/>
+        <text x="210" y="99" font-family="Arial" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">10 Ω</text>
+        <rect x="135" y="50" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
+        <text x="153" y="64" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">4 Ω</text>
+        <rect x="249" y="50" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
+        <text x="267" y="64" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">8 Ω</text>
+        <rect x="135" y="120" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
+        <text x="153" y="134" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">2 Ω</text>
+        <rect x="249" y="120" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
+        <text x="267" y="134" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">4 Ω</text>
+        <line x1="310" y1="95" x2="360" y2="95" stroke="#0F2942" stroke-width="2.5"/>
+        <text x="372" y="100" font-family="Arial" font-size="14" font-weight="bold" fill="#0F2942">B</text>
+      </svg>
+    `);
+
+    const SVG_NEPHRON = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">
+        <rect width="420" height="190" fill="#ffffff" rx="12"/>
+        <text x="210" y="22" font-family="Arial" font-size="13" font-weight="bold" fill="#0F2942" text-anchor="middle">Schematic Diagram of Nephron Tubule</text>
+        <path d="M 90 65 C 50 65, 50 125, 90 125" fill="none" stroke="#DC2626" stroke-width="4"/>
+        <circle cx="88" cy="95" r="13" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+        <path d="M 90 65 Q 120 35, 140 75 T 180 75" fill="none" stroke="#0F2942" stroke-width="6" stroke-linecap="round"/>
+        <rect x="125" y="30" width="24" height="20" rx="4" fill="#0F2942"/>
+        <text x="137" y="44" font-family="Arial" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">X</text>
+        <path d="M 180 75 L 180 155 Q 200 180, 220 155 L 220 75" fill="none" stroke="#D97706" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 220 75 Q 250 40, 275 75 T 320 75" fill="none" stroke="#059669" stroke-width="6" stroke-linecap="round"/>
+        <line x1="330" y1="40" x2="330" y2="165" stroke="#1B3F62" stroke-width="10" stroke-linecap="round"/>
+        <line x1="320" y1="75" x2="330" y2="75" stroke="#059669" stroke-width="5"/>
+        <text x="365" y="105" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">Collecting</text>
+        <text x="365" y="119" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">Duct</text>
+      </svg>
+    `);
+
+    const SVG_VT_GRAPH = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">
+        <rect width="420" height="190" fill="#ffffff" rx="12"/>
+        <text x="210" y="22" font-family="Arial" font-size="13" font-weight="bold" fill="#0F2942" text-anchor="middle">Velocity–Time (v–t) Graph</text>
+        <line x1="70" y1="155" x2="370" y2="155" stroke="#0F2942" stroke-width="2"/>
+        <line x1="70" y1="155" x2="70" y2="38" stroke="#0F2942" stroke-width="2"/>
+        <polygon points="70,155 170,65 290,65 350,155" fill="#ECFDF5" stroke="#059669" stroke-width="2.5"/>
+        <line x1="170" y1="65" x2="170" y2="155" stroke="#94A3B8" stroke-dasharray="4,3"/>
+        <line x1="290" y1="65" x2="290" y2="155" stroke="#94A3B8" stroke-dasharray="4,3"/>
+        <text x="48" y="70" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942">10</text>
+        <text x="65" y="170" font-family="Arial" font-size="11" fill="#0F2942">0</text>
+        <text x="165" y="170" font-family="Arial" font-size="11" fill="#0F2942">2s</text>
+        <text x="285" y="170" font-family="Arial" font-size="11" fill="#0F2942">6s</text>
+        <text x="345" y="170" font-family="Arial" font-size="11" fill="#0F2942">8s</text>
+        <text x="28" y="96" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" transform="rotate(-90 28 96)" text-anchor="middle">v (m/s)</text>
+        <text x="220" y="185" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">Time (t)</text>
+      </svg>
+    `);
+
+    // =========================================================================
+    // PRELOADED DEMO DATA
+    // =========================================================================
+    const DEFAULT_STUDENTS = [
+      {
+        id: 'NEET27-1001',
+        password: 'neet2027',
+        name: 'Aarav Sharma',
+        batch: 'Target 2027 Batch A',
+        target_score: 660,
+        active: true,
+        streak: 12
+      }
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 'q1', subject: 'Physics', topic: 'Current Electricity', type: 'Image-Based', difficulty: 'Medium',
+        text: 'In the balanced Wheatstone bridge network shown in the diagram, what is the equivalent resistance between terminals A and B?',
+        image_url: SVG_CIRCUIT, options: ['4 Ω', '6 Ω', '12 Ω', '10 Ω'], correct: 0,
+        explanation: 'Since P/Q = 4/8 = 1/2 and R/S = 2/4 = 1/2, the bridge is balanced and no current flows through the 10 Ω middle resistor. Upper branch = 12 Ω, Lower branch = 6 Ω. In parallel: Req = (12 × 6) / (12 + 6) = 4 Ω.'
+      },
+      {
+        id: 'q2', subject: 'Physics', topic: 'Kinematics', type: 'Image-Based', difficulty: 'Easy',
+        text: 'From the given velocity–time (v–t) graph of a particle moving in a straight line, calculate the total displacement covered between t = 0 s and t = 8 s.',
+        image_url: SVG_VT_GRAPH, options: ['40 m', '50 m', '60 m', '80 m'], correct: 2,
+        explanation: 'Displacement = Area under the v–t trapezium = ½ × (sum of parallel sides) × height = ½ × (8 + 4) × 10 = 60 m.'
+      },
+      {
+        id: 'q3', subject: 'Physics', topic: 'Modern Physics', type: 'Assertion-Reason', difficulty: 'Medium',
+        text: 'Assertion (A): Increasing the intensity of incident light (above threshold frequency) does not change the stopping potential.\nReason (R): Stopping potential depends only on the frequency of incident light and the work function of the metal.',
+        image_url: '',
+        options: [
+          'Both A and R are true and R is the correct explanation of A',
+          'Both A and R are true but R is NOT the correct explanation of A',
+          'A is true but R is false',
+          'A is false but R is true'
+        ],
+        correct: 0,
+        explanation: 'By Einstein’s photoelectric equation eV₀ = hν - φ₀, stopping potential depends on frequency (ν) and work function (φ₀), not intensity.'
+      },
+      {
+        id: 'q4', subject: 'Chemistry', topic: 'Chemical Bonding', type: 'Standard MCQ', difficulty: 'Easy',
+        text: 'Which of the following molecules has a trigonal pyramidal geometry according to VSEPR theory?',
+        image_url: '', options: ['BF₃', 'NH₃', 'CH₄', 'CO₂'], correct: 1,
+        explanation: 'NH₃ has 3 bond pairs and 1 lone pair around nitrogen (sp³ hybridised), giving a trigonal pyramidal geometry.'
+      },
+      {
+        id: 'q5', subject: 'Chemistry', topic: 'Thermodynamics', type: 'Statement I/II', difficulty: 'Medium',
+        text: 'Statement I: Enthalpy is a state function and an extensive property.\nStatement II: For a spontaneous process at constant T and P, ΔG must be positive.',
+        image_url: '',
+        options: [
+          'Both Statement I and Statement II are correct',
+          'Statement I is correct but Statement II is incorrect',
+          'Statement I is incorrect but Statement II is correct',
+          'Both Statement I and Statement II are incorrect'
+        ],
+        correct: 1,
+        explanation: 'Statement I is true. Statement II is false because for a spontaneous process at constant T and P, ΔG must be negative (ΔG < 0).'
+      },
+      {
+        id: 'q6', subject: 'Chemistry', topic: 'Solutions', type: 'Standard MCQ', difficulty: 'Medium',
+        text: 'Which 0.1 m aqueous solution will exhibit the highest boiling point elevation (assuming complete dissociation)?',
+        image_url: '', options: ['Glucose', 'NaCl', 'K₂SO₄', 'Urea'], correct: 2,
+        explanation: 'K₂SO₄ dissociates into 3 ions (i = 3), giving the highest ΔTb = i · Kb · m.'
+      },
+      {
+        id: 'q7', subject: 'Botany', topic: 'Cell: The Unit of Life', type: 'Standard MCQ', difficulty: 'Easy',
+        text: 'Which organelle is the important site of formation of glycoproteins and glycolipids?',
+        image_url: '', options: ['Smooth ER', 'Golgi apparatus', 'Lysosome', 'Peroxisome'], correct: 1,
+        explanation: 'Direct NCERT line: Golgi apparatus is the important site of formation of glycoproteins and glycolipids.'
+      },
+      {
+        id: 'q8', subject: 'Botany', topic: 'Molecular Basis of Inheritance', type: 'Standard MCQ', difficulty: 'Hard',
+        text: 'If a double-stranded DNA molecule has 20% Adenine, what is the percentage of Cytosine in it?',
+        image_url: '', options: ['20%', '30%', '40%', '60%'], correct: 1,
+        explanation: 'By Chargaff rule: A = T = 20% ⇒ A + T = 40%. Remaining G + C = 60%, so C = 30%.'
+      },
+      {
+        id: 'q9', subject: 'Botany', topic: 'Photosynthesis', type: 'Statement I/II', difficulty: 'Medium',
+        text: 'Statement I: C₄ plants lack photorespiration.\nStatement II: PEP carboxylase in mesophyll cells has a high affinity for CO₂ and does not bind O₂.',
+        image_url: '',
+        options: [
+          'Both Statement I and Statement II are correct',
+          'Statement I is correct but Statement II is incorrect',
+          'Statement I is incorrect but Statement II is correct',
+          'Both Statement I and Statement II are incorrect'
+        ],
+        correct: 0,
+        explanation: 'Both statements are correct. Kranz anatomy and PEPcase in mesophyll cells prevent photorespiration in C₄ plants.'
+      },
+      {
+        id: 'q10', subject: 'Zoology', topic: 'Excretory Products', type: 'Image-Based', difficulty: 'Medium',
+        text: 'Identify the region labelled "X" in the nephron diagram where 70–80% of electrolytes and water are reabsorbed.',
+        image_url: SVG_NEPHRON, options: ['Distal Convoluted Tubule (DCT)', 'Proximal Convoluted Tubule (PCT)', 'Loop of Henle', 'Collecting Duct'], correct: 1,
+        explanation: 'Region X immediately following Bowman’s capsule is the Proximal Convoluted Tubule (PCT), lined by simple cuboidal brush border epithelium.'
+      },
+      {
+        id: 'q11', subject: 'Zoology', topic: 'Human Reproduction', type: 'Standard MCQ', difficulty: 'Easy',
+        text: 'Rapid secretion of which hormone around the 14th day of the menstrual cycle induces rupture of the Graafian follicle (ovulation)?',
+        image_url: '', options: ['Progesterone', 'FSH', 'LH (Luteinising Hormone)', 'Testosterone'], correct: 2,
+        explanation: 'The mid-cycle LH surge causes ovulation.'
+      },
+      {
+        id: 'q12', subject: 'Zoology', topic: 'Neural Control', type: 'Assertion-Reason', difficulty: 'Medium',
+        text: 'Assertion (A): Impulse transmission across a chemical synapse is slower than across an electrical synapse.\nReason (R): Chemical synapses require diffusion of neurotransmitters across the synaptic cleft.',
+        image_url: '',
+        options: [
+          'Both A and R are true and R is the correct explanation of A',
+          'Both A and R are true but R is NOT the correct explanation of A',
+          'A is true but R is false',
+          'A is false but R is true'
+        ],
+        correct: 0,
+        explanation: 'In chemical synapses, neurotransmitter release and diffusion across the synaptic cleft takes time, making it slower than direct current flow in electrical synapses.'
+      }
+    ];
+
+    const DEFAULT_SCHEDULED = [
+      {
+        id: 'st1',
+        title: 'Sunday Major Mock #01 (Full Syllabus)',
+        date: '2027-01-03',
+        start_time: '14:00',
+        duration: 200,
+        q_count: 180,
+        subjects: ['Physics', 'Chemistry', 'Botany', 'Zoology'],
+        status: 'Upcoming',
+        active: true
+      },
+      {
+        id: 'st2',
+        title: 'NCERT Biology Rapid Drill',
+        date: '2027-01-06',
+        start_time: '18:00',
+        duration: 45,
+        q_count: 45,
+        subjects: ['Botany', 'Zoology'],
+        status: 'Live',
+        active: true
+      }
+    ];
+
+    const DAILY_QUOTES = [
+      '"120 focused days can rewrite your entire life. One honest question at a time, Doctor."',
+      '"Discipline is choosing your white coat over temporary comfort."',
+      '"Every wrong answer you review today is +5 marks saved on NEET exam day."',
+      '"You don’t need to be perfect today — just stay more consistent than yesterday."'
+    ];
+
+    // =========================================================================
+    // STUDENT PORTAL APPLICATION
+    // =========================================================================
+    const app = {
+      view: 'login',       // 'login' | 'dashboard' | 'cbt' | 'result'
+      tab: 'home',         // 'home' | 'history'
+      reviewFilter: 'all', // 'all' | 'correct' | 'incorrect' | 'skipped'
+
+      settings: { neetDate: '2027-05-02T14:00:00', supabaseUrl: '', supabaseAnonKey: '' },
+      sbClient: null,
+      sbConnected: false,
+
+      students: [],
+      questions: [],
+      scheduled: [],
+      attempts: [],
+      currentStudent: null,
+
+      activeTest: null,
+      cbtSubjectFilter: 'All',
+      lastResult: null,
+
+      confirmCb: null,
+      cdTimer: null,
+      examTimer: null,
+
+      async init() {
+        this.loadLocal();
+        this.initSupabase();
+        this.startCountdown();
+        if (this.currentStudent) {
+          this.view = 'dashboard';
+        }
+        this.render();
+        if (this.sbClient) {
+          await this.syncCloud(true);
+        }
+      },
+
+      loadLocal() {
+        try {
+          const cfg = localStorage.getItem(KEYS.SETTINGS);
+          if (cfg) {
+            const p = JSON.parse(cfg);
+            this.settings = {
+              neetDate: p.neetDate || '2027-05-02T14:00:00',
+              supabaseUrl: p.supabaseUrl || p.sbUrl || '',
+              supabaseAnonKey: p.supabaseAnonKey || p.sbKey || ''
+            };
+          }
+
+          const st = localStorage.getItem(KEYS.STUDENTS);
+          this.students = st ? JSON.parse(st) : [...DEFAULT_STUDENTS];
+          if (!st) localStorage.setItem(KEYS.STUDENTS, JSON.stringify(this.students));
+
+          const qs = localStorage.getItem(KEYS.QUESTIONS);
+          this.questions = qs ? JSON.parse(qs) : [...DEFAULT_QUESTIONS];
+          if (!qs) localStorage.setItem(KEYS.QUESTIONS, JSON.stringify(this.questions));
+
+          const sc = localStorage.getItem(KEYS.SCHEDULED);
+          this.scheduled = sc ? JSON.parse(sc) : [...DEFAULT_SCHEDULED];
+          if (!sc) localStorage.setItem(KEYS.SCHEDULED, JSON.stringify(this.scheduled));
+
+          const at = localStorage.getItem(KEYS.ATTEMPTS);
+          this.attempts = at ? JSON.parse(at) : [];
+
+          const sess = localStorage.getItem(KEYS.SESSION);
+          this.currentStudent = sess ? JSON.parse(sess) : null;
+        } catch (err) {
+          console.error('Failed to load localStorage:', err);
+        }
+      },
+
+      saveAttemptsAndSession() {
+        localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(this.attempts));
+        if (this.currentStudent) {
+          localStorage.setItem(KEYS.SESSION, JSON.stringify(this.currentStudent));
+        } else {
+          localStorage.removeItem(KEYS.SESSION);
+        }
+      },
+
+      // =======================================================================
+      // OPTIONAL SUPABASE SYNC
+      // =======================================================================
+      initSupabase() {
+        if (this.settings.supabaseUrl && this.settings.supabaseAnonKey && window.supabase) {
+          try {
+            this.sbClient = window.supabase.createClient(
+              this.settings.supabaseUrl.trim(),
+              this.settings.supabaseAnonKey.trim()
+            );
+          } catch (e) {
+            this.sbClient = null;
+          }
+        } else {
+          this.sbClient = null;
+        }
+        this.updateSyncBadge();
+      },
+
+      updateSyncBadge() {
+        const dot = document.getElementById('sync-dot');
+        const txt = document.getElementById('sync-text');
+        if (!dot || !txt) return;
+        if (this.sbConnected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          txt.textContent = 'Cloud Synced';
+        } else if (this.sbClient) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          txt.textContent = 'Cloud Ready';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          txt.textContent = 'Offline Mode';
+        }
+      },
+
+      async syncCloud(silent = false) {
+        if (!this.sbClient) {
+          this.loadLocal();
+          if (!silent) this.toast('Local data refreshed (Supabase not configured in Admin).', 'info');
+          this.render();
+          return;
+        }
+        try {
+          const [qRes, scRes, sRes] = await Promise.all([
+            this.sbClient.from('nml_questions').select('*'),
+            this.sbClient.from('nml_scheduled_tests').select('*'),
+            this.sbClient.from('nml_students').select('*')
+          ]);
+          if (qRes.error) throw qRes.error;
+          if (qRes.data && qRes.data.length) {
+            this.questions = qRes.data;
+            localStorage.setItem(KEYS.QUESTIONS, JSON.stringify(this.questions));
+          }
+          if (scRes.data && scRes.data.length) {
+            this.scheduled = scRes.data;
+            localStorage.setItem(KEYS.SCHEDULED, JSON.stringify(this.scheduled));
+          }
+          if (sRes.data && sRes.data.length) {
+            this.students = sRes.data;
+            localStorage.setItem(KEYS.STUDENTS, JSON.stringify(this.students));
+          }
+          this.sbConnected = true;
+          this.updateSyncBadge();
+          if (!silent) {
+            this.toast('Synced latest questions & tests from Supabase!', 'success');
+            this.render();
+          }
+        } catch (err) {
+          this.sbConnected = false;
+          this.updateSyncBadge();
+          if (!silent) this.toast('Using local data (Cloud sync unavailable).', 'warning');
+        }
+      },
+
+      // =======================================================================
+      // 120-DAY COUNTDOWN TIMER
+      // =======================================================================
+      getCountdown() {
+        const target = new Date(this.settings.neetDate || '2027-05-02T14:00:00').getTime();
+        const totalWindow = 120 * 86400000;
+        const diff = Math.max(0, target - Date.now());
+        const progress = Math.min(100, Math.max(5, Math.round(((totalWindow - Math.min(diff, totalWindow)) / totalWindow) * 100)));
+        return {
+          days: Math.floor(diff / 86400000),
+          hours: Math.floor((diff / 3600000) % 24),
+          minutes: Math.floor((diff / 60000) % 60),
+          seconds: Math.floor((diff / 1000) % 60),
+          progress
+        };
+      },
+
+      startCountdown() {
+        const tick = () => {
+          const c = this.getCountdown();
+          const nav = document.getElementById('nav-countdown');
+          if (nav) nav.textContent = `${c.days}d ${c.hours}h ${c.minutes}m`;
+          const set = (id, v) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = String(v).padStart(2, '0');
+          };
+          set('cd-days', c.days);
+          set('cd-hours', c.hours);
+          set('cd-mins', c.minutes);
+          set('cd-secs', c.seconds);
+        };
+        tick();
+        if (this.cdTimer) clearInterval(this.cdTimer);
+        this.cdTimer = setInterval(tick, 1000);
+      },
+
+      // =======================================================================
+      // UI HELPERS
+      // =======================================================================
+      toast(msg, type = 'success') {
+        const c = document.getElementById('toast-container');
+        const map = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          info: 'bg-navy text-white',
+          warning: 'bg-amber-600 text-white'
+        };
+        const d = document.createElement('div');
+        d.className = `${map[type] || map.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto fade-in`;
+        d.textContent = msg;
+        c.appendChild(d);
+        setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 300); }, 3200);
+      },
+
+      openLightbox(src) {
+        if (!src) return;
+        document.getElementById('lightbox-img').src = src;
+        const m = document.getElementById('lightbox-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      },
+      closeLightbox() {
+        const m = document.getElementById('lightbox-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      },
+
+      askConfirm(title, bodyHtml, cb) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-body').innerHTML = bodyHtml;
+        this.confirmCb = cb;
+        const m = document.getElementById('confirm-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      },
+      resolveConfirm(ok) {
+        const m = document.getElementById('confirm-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        if (ok && this.confirmCb) this.confirmCb();
+        this.confirmCb = null;
+      },
+
+      setTab(tab) {
+        if (this.view === 'cbt') {
+          this.askConfirm('Leave Active Test?', '<p>Your current test progress will be lost if you navigate away.</p>', () => {
+            this.stopExamTimer();
+            this.activeTest = null;
+            this.tab = tab;
+            this.view = 'dashboard';
+            this.render();
+          });
+          return;
+        }
+        this.tab = tab;
+        this.view = 'dashboard';
+        this.render();
+      },
+
+      goDashboard() {
+        if (!this.currentStudent) return;
+        this.setTab('home');
+      },
+
+      // =======================================================================
+      // AUTHENTICATION
+      // =======================================================================
+      fillDemo() {
+        document.getElementById('login-id').value = 'NEET27-1001';
+        document.getElementById('login-pw').value = 'neet2027';
+        this.toast('Demo credentials filled! Click Sign In.', 'info');
+      },
+
+      handleLogin(e) {
+        e.preventDefault();
+        const id = document.getElementById('login-id').value.trim().toUpperCase();
+        const pw = document.getElementById('login-pw').value.trim();
+
+        const found = this.students.find(s => s.id.toUpperCase() === id && s.password === pw);
+        if (!found) {
+          return this.toast('Invalid Student ID or Password. Try NEET27-1001 / neet2027', 'error');
+        }
+        if (found.active === false) {
+          return this.toast('Your account is currently disabled. Contact your mentor.', 'warning');
+        }
+
+        this.currentStudent = found;
+        this.saveAttemptsAndSession();
+        this.view = 'dashboard';
+        this.tab = 'home';
+        this.toast(`Welcome back, ${found.name}!`, 'success');
+        this.render();
+      },
+
+      logout() {
+        this.stopExamTimer();
+        this.activeTest = null;
+        this.currentStudent = null;
+        this.saveAttemptsAndSession();
+        this.view = 'login';
+        this.render();
+      },
+
+      // =======================================================================
+      // TEST MODES & CBT ENGINE
+      // =======================================================================
+      openQuickDrillModal() {
+        const m = document.getElementById('drill-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      },
+      closeQuickDrillModal() {
+        const m = document.getElementById('drill-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      },
+
+      startQuickDrill(e) {
+        e.preventDefault();
+        const sub = document.getElementById('qd-subject').value;
+        const mins = parseInt(document.querySelector('input[name="qd-mins"]:checked').value, 10) || 15;
+        const mode = document.getElementById('qd-mode').value;
+        let pool = sub === 'All' ? [...this.questions] : this.questions.filter(q => q.subject === sub);
+        if (!pool.length) return this.toast('No questions available for ' + sub, 'warning');
+        pool = pool.sort(() => Math.random() - 0.5);
+        this.closeQuickDrillModal();
+        this.startTest(`${mins}-Min ${sub} Quick Drill`, mode, mins, pool);
+      },
+
+      startFullMock() {
+        const pool = [...this.questions].slice(0, 180);
+        if (!pool.length) return this.toast('No questions loaded yet.', 'warning');
+        this.startTest('Full 180-Q NEET Mock Test', 'exam', 200, pool);
+      },
+
+      startSubjectPractice(subject) {
+        const pool = this.questions.filter(q => q.subject === subject);
+        if (!pool.length) return this.toast(`No ${subject} questions available yet.`, 'warning');
+        this.startTest(`${subject} Practice Set`, 'practice', Math.max(15, pool.length * 2), pool);
+      },
+
+      startScheduledTest(testId) {
+        const st = this.scheduled.find(x => x.id === testId);
+        if (!st) return;
+        const subjects = st.subjects && st.subjects.length ? st.subjects : ['Physics', 'Chemistry', 'Botany', 'Zoology'];
+        const pool = this.questions.filter(q => subjects.includes(q.subject));
+        if (!pool.length) return this.toast('No questions available for this scheduled test.', 'warning');
+        this.startTest(st.title, 'exam', st.duration || 200, pool);
+      },
+
+      startTest(title, mode, durationMins, pool) {
+        this.cbtSubjectFilter = 'All';
+        this.activeTest = {
+          title,
+          mode,
+          durationSec: durationMins * 60,
+          remainingSec: durationMins * 60,
+          questions: pool,
+          answers: {},
+          marked: {},
+          visited: { [pool[0].id]: true },
+          idx: 0,
+          startedAt: Date.now()
+        };
+        this.view = 'cbt';
+        this.render();
+        this.startExamTimer();
+      },
+
+      startExamTimer() {
+        this.stopExamTimer();
+        const update = () => {
+          if (!this.activeTest) return;
+          const s = Math.max(0, this.activeTest.remainingSec);
+          const h = Math.floor(s / 3600);
+          const m = Math.floor((s % 3600) / 60);
+          const sec = s % 60;
+          const el = document.getElementById('cbt-timer');
+          if (el) {
+            el.textContent = h > 0
+              ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+              : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+          }
+          if (this.activeTest.remainingSec <= 0) {
+            this.stopExamTimer();
+            this.submitTest();
+          }
+          this.activeTest.remainingSec--;
+        };
+        update();
+        this.examTimer = setInterval(update, 1000);
+      },
+
+      stopExamTimer() {
+        if (this.examTimer) { clearInterval(this.examTimer); this.examTimer = null; }
+      },
+
+      selectOption(optIdx) {
+        const q = this.activeTest.questions[this.activeTest.idx];
+        this.activeTest.answers[q.id] = optIdx;
+        this.render();
+      },
+
+      clearResponse() {
+        const q = this.activeTest.questions[this.activeTest.idx];
+        delete this.activeTest.answers[q.id];
+        this.render();
+      },
+
+      markForReview() {
+        const q = this.activeTest.questions[this.activeTest.idx];
+        this.activeTest.marked[q.id] = true;
+        if (this.activeTest.idx < this.activeTest.questions.length - 1) {
+          this.goQ(this.activeTest.idx + 1);
+        } else {
+          this.render();
+        }
+      },
+
+      saveAndNext() {
+        const q = this.activeTest.questions[this.activeTest.idx];
+        delete this.activeTest.marked[q.id];
+        if (this.activeTest.idx < this.activeTest.questions.length - 1) {
+          this.goQ(this.activeTest.idx + 1);
+        } else {
+          this.render();
+        }
+      },
+
+      goQ(i) {
+        this.activeTest.idx = i;
+        this.activeTest.visited[this.activeTest.questions[i].id] = true;
+        this.render();
+      },
+
+      setCbtSubject(sub) {
+        this.cbtSubjectFilter = sub;
+        if (sub !== 'All') {
+          const idx = this.activeTest.questions.findIndex(q => q.subject === sub);
+          if (idx !== -1) this.goQ(idx);
+          else this.render();
+        } else {
+          this.render();
+        }
+      },
+
+      promptSubmitTest() {
+        const t = this.activeTest;
+        const answered = Object.keys(t.answers).length;
+        const skipped = t.questions.length - answered;
+        const marked = Object.keys(t.marked).length;
+        this.askConfirm(
+          'Submit Test?',
+          `<p class="mb-3 text-xs text-slate-500">Please review your attempt summary before submitting:</p>
+           <div class="grid grid-cols-3 gap-2.5 text-center">
+             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-display font-bold text-xl text-emerald-700">${answered}</div><div class="text-[11px] text-emerald-800">Answered</div></div>
+             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-display font-bold text-xl text-navy">${skipped}</div><div class="text-[11px] text-slate-600">Unanswered</div></div>
+             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="font-display font-bold text-xl text-amber-700">${marked}</div><div class="text-[11px] text-amber-800">Marked</div></div>
+           </div>`,
+          () => this.submitTest()
+        );
+      },
+
+      async submitTest() {
+        this.stopExamTimer();
+        const t = this.activeTest;
+        let correct = 0, incorrect = 0, unattempted = 0;
+        const subjStats = {};
+
+        t.questions.forEach(q => {
+          if (!subjStats[q.subject]) {
+            subjStats[q.subject] = { total: 0, correct: 0, incorrect: 0, score: 0, maxScore: 0 };
+          }
+          subjStats[q.subject].total++;
+          subjStats[q.subject].maxScore += 4;
+          const ua = t.answers[q.id];
+          if (ua === undefined) {
+            unattempted++;
+          } else if (ua === q.correct) {
+            correct++;
+            subjStats[q.subject].correct++;
+            subjStats[q.subject].score += 4;
+          } else {
+            incorrect++;
+            subjStats[q.subject].incorrect++;
+            subjStats[q.subject].score -= 1;
+          }
+        });
+
+        const rawScore = (correct * 4) - incorrect;
+        const maxScore = t.questions.length * 4;
+        const scaledScore = Math.max(0, Math.round((rawScore / maxScore) * 720));
+        const accuracy = (correct + incorrect) > 0 ? Math.round((correct / (correct + incorrect)) * 100) : 0;
+        const timeTakenSec = Math.max(1, Math.round((Date.now() - t.startedAt) / 1000));
+
+        const attempt = {
+          id: 'att_' + Date.now(),
+          student_id: this.currentStudent.id,
+          test_title: t.title,
+          date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+          total_q: t.questions.length,
+          correct, incorrect, unattempted,
+          raw_score: rawScore,
+          max_score: maxScore,
+          scaled_score: scaledScore,
+          accuracy,
+          time_taken_sec: timeTakenSec,
+          subj_stats: subjStats
+        };
+
+        this.attempts.unshift(attempt);
+        this.saveAttemptsAndSession();
+
+        if (this.sbClient && this.sbConnected) {
+          try { await this.sbClient.from('nml_attempts').upsert([attempt]); } catch (e) { console.warn(e); }
+        }
+
+        this.lastResult = { ...attempt, questions: t.questions, answers: { ...t.answers } };
+        this.reviewFilter = 'all';
+        this.activeTest = null;
+        this.view = 'result';
+        this.render();
+      },
+
+      viewPastAttempt(attId) {
+        const a = this.attempts.find(x => x.id === attId);
+        if (!a) return;
+        this.lastResult = { ...a, questions: null, answers: {} };
+        this.reviewFilter = 'all';
+        this.view = 'result';
+        this.render();
+      },
+
+      getMotivationBand(scaledScore, name) {
+        const fn = (name || 'Doctor').split(' ')[0];
+        if (scaledScore >= 620) {
+          return {
+            band: '620+ • Topper Territory',
+            cardCls: 'bg-emerald-50 border-emerald-200 text-emerald-950',
+            badgeCls: 'bg-emerald-600 text-white',
+            msg: `Exceptional work, ${fn}! You are operating at government MBBS & AIIMS level. Keep revising high-yield NCERT lines and protect your accuracy.`
+          };
+        }
+        if (scaledScore >= 500) {
+          return {
+            band: '500–619 • Strong Contender',
+            cardCls: 'bg-blue-50 border-blue-200 text-navy',
+            badgeCls: 'bg-navy text-white',
+            msg: `You are genuinely close, ${fn}! Eliminating just 6–8 silly negative marks can push you straight into 620+. Stay calm and trust your prep.`
+          };
+        }
+        if (scaledScore >= 300) {
+          return {
+            band: '300–499 • Building Momentum',
+            cardCls: 'bg-amber-50 border-amber-200 text-amber-950',
+            badgeCls: 'bg-amber-600 text-white',
+            msg: `Keep your chin up, ${fn}. Every single topper has crossed this phase. Fix your 2 weakest topics from this breakdown today and watch your score jump!`
+          };
+        }
+        return {
+          band: 'Under 300 • Fresh Reset',
+          cardCls: 'bg-rose-50 border-rose-200 text-rose-950',
+          badgeCls: 'bg-rose-600 text-white',
+          msg: `Never feel demotivated, ${fn}. A low mock score is not a verdict — it is simply a map showing exactly where easy marks are waiting. Start with NCERT basics calmly today!`
+        };
+      },
+
+      // =======================================================================
+      // RENDER ROUTER
+      // =======================================================================
+      render() {
+        const inApp = Boolean(this.currentStudent);
+        const showNav = inApp && this.view !== 'cbt';
+
+        document.getElementById('logout-btn').classList.toggle('hidden', !inApp);
+        document.getElementById('header-nav').classList.toggle('hidden', !showNav);
+        document.getElementById('header-nav').classList.toggle('md:flex', showNav);
+        document.getElementById('mobile-nav').classList.toggle('hidden', !showNav);
+
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+          const active = btn.dataset.nav === this.tab && this.view === 'dashboard';
+          btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+            active ? 'bg-white text-navy shadow-sm' : 'text-slate-600 hover:text-navy'
+          }`;
+        });
+        document.querySelectorAll('[data-mnav]').forEach(btn => {
+          const active = btn.dataset.mnav === this.tab && this.view === 'dashboard';
+          btn.className = `flex flex-col items-center gap-1 text-xs font-semibold px-4 py-1 rounded-xl ${
+            active ? 'text-navy bg-slate-100' : 'text-slate-500'
+          }`;
+        });
+
+        const root = document.getElementById('app-root');
+        if (this.view === 'login') root.innerHTML = this.renderLogin();
+        else if (this.view === 'dashboard') root.innerHTML = this.tab === 'history' ? this.renderHistory() : this.renderHome();
+        else if (this.view === 'cbt') root.innerHTML = this.renderCBT();
+        else if (this.view === 'result') root.innerHTML = this.renderResult();
+
+        this.startCountdown();
+      },
+
+      // =======================================================================
+      // 1. STUDENT LOGIN SCREEN
+      // =======================================================================
+      renderLogin() {
+        const c = this.getCountdown();
+        const quote = DAILY_QUOTES[new Date().getDate() % DAILY_QUOTES.length];
+        return `
+          <div class="max-w-5xl mx-auto py-8 sm:py-16 fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-7 space-y-5">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                  <i class="fa-solid fa-layer-group"></i> Neet Micro Learning • 120-Day Sprint
+                </span>
+                <h1 class="font-display text-3xl sm:text-5xl font-extrabold text-navy leading-tight">
+                  Calm, Focused Practice for Your <span class="text-emerald-600">MBBS Seat.</span>
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 italic border-l-4 border-emerald-500 pl-4 py-1">${quote}</p>
+
+                <div class="bg-navy text-white rounded-2xl p-5 shadow-lg max-w-lg">
+                  <div class="flex items-center justify-between text-xs text-slate-300 mb-3">
+                    <span>Countdown to NEET 2027</span>
+                    <span class="text-emerald-300 font-semibold">${c.days} Days Left</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-3 text-center mb-3">
+                    <div><div id="cd-days" class="font-display text-2xl sm:text-3xl font-bold text-emerald-300">${c.days}</div><div class="text-[10px] uppercase text-slate-300">Days</div></div>
+                    <div><div id="cd-hours" class="font-display text-2xl sm:text-3xl font-bold">${c.hours}</div><div class="text-[10px] uppercase text-slate-300">Hours</div></div>
+                    <div><div id="cd-mins" class="font-display text-2xl sm:text-3xl font-bold">${c.minutes}</div><div class="text-[10px] uppercase text-slate-300">Mins</div></div>
+                    <div><div id="cd-secs" class="font-display text-2xl sm:text-3xl font-bold">${c.seconds}</div><div class="text-[10px] uppercase text-slate-300">Secs</div></div>
+                  </div>
+                  <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-400 rounded-full" style="width:${c.progress}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5">
+                <div class="bg-white rounded-3xl p-7 shadow-xl border border-slate-200">
+                  <h2 class="font-display text-2xl font-bold text-navy mb-1">Student Login</h2>
+                  <p class="text-xs text-slate-500 mb-5">Sign in with your assigned Student ID & Password.</p>
+                  <form onsubmit="app.handleLogin(event)" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1.5">Student ID</label>
+                      <input id="login-id" type="text" required placeholder="NEET27-1001" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-navy outline-none uppercase" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                      <input id="login-pw" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-navy outline-none" />
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-navy hover:bg-navy-light text-white font-semibold text-sm shadow transition">Sign In to Portal</button>
+                  </form>
+
+                  <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                    <div class="text-[11px] text-slate-500 mb-1.5">Demo Account: <strong class="text-navy">NEET27-1001</strong> / <strong class="text-navy">neet2027</strong></div>
+                    <button type="button" onclick="app.fillDemo()" class="w-full py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-navy transition">
+                      <i class="fa-solid fa-bolt text-emerald-600 mr-1"></i>Try Demo Account
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      // =======================================================================
+      // 2. DASHBOARD / HOME
+      // =======================================================================
+      renderHome() {
+        const st = this.currentStudent;
+        const myAtts = this.attempts.filter(a => a.student_id === st.id);
+        const avgScaled = myAtts.length ? Math.round(myAtts.reduce((a, b) => a + b.scaled_score, 0) / myAtts.length) : 0;
+        const avgAcc = myAtts.length ? Math.round(myAtts.reduce((a, b) => a + b.accuracy, 0) / myAtts.length) : 0;
+        const c = this.getCountdown();
+        const latestMot = myAtts.length
+          ? this.getMotivationBand(myAtts[0].scaled_score, st.name)
+          : {
+              band: 'Ready for Day 1',
+              cardCls: 'bg-emerald-50 border-emerald-200 text-emerald-950',
+              badgeCls: 'bg-emerald-600 text-white',
+              msg: `Welcome, ${st.name.split(' ')[0]}! Take your first 15-min Quick Drill or Full Mock today to unlock personalized score feedback.`
+            };
+
+        return `
+          <div class="space-y-6 fade-in">
+            <!-- Hero Greeting & Countdown -->
+            <div class="bg-navy text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                  <span class="bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">${st.id}</span>
+                  <span>${st.batch || 'NEET 2027'}</span>
+                </div>
+                <h1 class="font-display text-2xl sm:text-3xl font-bold">Welcome back, ${st.name}</h1>
+                <p class="text-sm text-slate-300 max-w-xl">Stay steady over the next <strong class="text-emerald-300">${c.days} days</strong>. Consistency beats intensity every single time.</p>
+              </div>
+              <div class="bg-white/10 border border-white/10 rounded-2xl p-4 min-w-[270px]">
+                <div class="grid grid-cols-4 gap-2 text-center mb-2.5">
+                  <div><div id="cd-days" class="font-display text-2xl font-bold text-emerald-300">${c.days}</div><div class="text-[10px] uppercase text-slate-300">Days</div></div>
+                  <div><div id="cd-hours" class="font-display text-2xl font-bold">${c.hours}</div><div class="text-[10px] uppercase text-slate-300">Hrs</div></div>
+                  <div><div id="cd-mins" class="font-display text-2xl font-bold">${c.minutes}</div><div class="text-[10px] uppercase text-slate-300">Min</div></div>
+                  <div><div id="cd-secs" class="font-display text-2xl font-bold">${c.seconds}</div><div class="text-[10px] uppercase text-slate-300">Sec</div></div>
+                </div>
+                <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-400 rounded-full" style="width:${c.progress}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Score-Based Motivational Banner -->
+            <div class="p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${latestMot.cardCls}">
+              <div class="space-y-1">
+                <span class="inline-block text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${latestMot.badgeCls}">${latestMot.band}</span>
+                <p class="text-xs sm:text-sm font-medium leading-relaxed">${latestMot.msg}</p>
+              </div>
+              <button onclick="app.openQuickDrillModal()" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shrink-0 transition">Practice Now</button>
+            </div>
+
+            <!-- Quick Stats Row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500 font-medium">Tests Taken</div>
+                <div class="font-display text-2xl font-bold text-navy mt-1">${myAtts.length}</div>
+              </div>
+              <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500 font-medium">Average Score</div>
+                <div class="font-display text-2xl font-bold text-emerald-600 mt-1">${avgScaled}<span class="text-sm text-slate-400">/720</span></div>
+              </div>
+              <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500 font-medium">Accuracy</div>
+                <div class="font-display text-2xl font-bold text-navy mt-1">${avgAcc}%</div>
+              </div>
+              <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500 font-medium">Current Streak</div>
+                <div class="font-display text-2xl font-bold text-amber-600 mt-1"><i class="fa-solid fa-fire text-lg mr-1"></i>${st.streak || 1}d</div>
+              </div>
+            </div>
+
+            <!-- Test Modes Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">NTA +4 / -1</span>
+                      <h2 class="font-display text-base font-bold text-navy mt-2.5">Full 180-Q Mock Test</h2>
+                      <p class="text-xs text-slate-500 mt-1">Real exam simulation with scaled /720 score & full review.</p>
+                    </div>
+                    <button onclick="app.startFullMock()" class="w-full py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition">Start Full Mock</button>
+                  </div>
+
+                  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">15 / 30 / 45 Min</span>
+                      <h2 class="font-display text-base font-bold text-navy mt-2.5">Custom Quick Drill</h2>
+                      <p class="text-xs text-slate-500 mt-1">Short focused sprints to keep momentum high every day.</p>
+                    </div>
+                    <button onclick="app.openQuickDrillModal()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Configure Drill</button>
+                  </div>
+                </div>
+
+                <!-- Subject-wise Practice -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <h2 class="font-display text-base font-bold text-navy mb-3.5">Subject-Wise Practice</h2>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    ${[
+                      { name: 'Physics', icon: 'fa-atom', color: 'text-blue-600' },
+                      { name: 'Chemistry', icon: 'fa-flask', color: 'text-amber-600' },
+                      { name: 'Botany', icon: 'fa-leaf', color: 'text-emerald-600' },
+                      { name: 'Zoology', icon: 'fa-dna', color: 'text-rose-600' }
+                    ].map(s => {
+                      const cnt = this.questions.filter(q => q.subject === s.name).length;
+                      return `<button onclick="app.startSubjectPractice('${s.name}')" class="p-4 rounded-xl border border-slate-200 hover:border-navy hover:bg-slate-50 transition text-left">
+                        <i class="fa-solid ${s.icon} ${s.color} text-lg mb-2"></i>
+                        <div class="font-semibold text-sm text-navy">${s.name}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${cnt} Qs</div>
+                      </button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Scheduled NEET-Time Tests -->
+              <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h2 class="font-display text-base font-bold text-navy"><i class="fa-solid fa-calendar-check text-emerald-600 mr-1.5"></i>Scheduled NEET-Time Tests</h2>
+                </div>
+                <div class="space-y-3">
+                  ${this.scheduled.filter(t => t.active !== false).length === 0
+                    ? `<p class="text-xs text-slate-500">No scheduled tests posted right now.</p>`
+                    : this.scheduled.filter(t => t.active !== false).map(t => `
+                      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full mb-1 ${t.status==='Live'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${t.status || 'Scheduled'}</span>
+                          <div class="font-semibold text-sm text-navy truncate">${t.title}</div>
+                          <div class="text-xs text-slate-500 mt-0.5">${t.date} • ${t.start_time || '14:00'} (${t.duration || 200}m)</div>
+                        </div>
+                        <button onclick="app.startScheduledTest('${t.id}')" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shrink-0 transition">Start</button>
+                      </div>
+                    `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      // =======================================================================
+      // 3. DISTRACTION-FREE CBT TEST INTERFACE
+      // =======================================================================
+      renderCBT() {
+        const t = this.activeTest;
+        const q = t.questions[t.idx];
+        const ua = t.answers[q.id];
+        const showFeedback = t.mode === 'practice' && ua !== undefined;
+        const subjects = ['All', ...new Set(t.questions.map(x => x.subject))];
+        const imgSrc = q.image_url || q.image || '';
+
+        return `
+          <div class="space-y-4 fade-in">
+            <!-- Sticky Exam Header -->
+            <div class="bg-white rounded-2xl px-5 py-3.5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-[11px] font-bold uppercase text-emerald-700">${t.mode} mode • +4 / -1</div>
+                <h2 class="font-display font-bold text-navy text-sm sm:text-base">${t.title}</h2>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="px-3.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 font-display font-bold text-sm text-navy">
+                  <i class="fa-regular fa-clock text-emerald-600 mr-1.5"></i><span id="cbt-timer">--:--</span>
+                </div>
+                <button onclick="app.promptSubmitTest()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">Submit Test</button>
+              </div>
+            </div>
+
+            <!-- Subject Filter Tabs -->
+            <div class="flex flex-wrap gap-2">
+              ${subjects.map(s => `
+                <button onclick="app.setCbtSubject('${s}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${this.cbtSubjectFilter===s?'bg-navy text-white border-navy':'bg-white text-slate-600 border-slate-200 hover:border-navy'}">${s}</button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Question Card -->
+              <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-4 pb-3 border-b border-slate-100">
+                  <span class="font-bold text-navy">Question ${t.idx + 1} of ${t.questions.length} • ${q.subject}</span>
+                  <span>${q.topic || 'General'} • ${q.difficulty || 'Medium'}</span>
+                </div>
+
+                <div class="text-navy font-medium text-sm sm:text-base whitespace-pre-line mb-5 leading-relaxed">${q.text}</div>
+
+                ${imgSrc ? `
+                  <div class="mb-5 bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col items-center gap-1.5">
+                    <img src="${imgSrc}" alt="Diagram" onerror="this.onerror=null;this.src='${IMG_FALLBACK}';" class="max-h-64 rounded-lg cursor-zoom-in object-contain bg-white" onclick="app.openLightbox(this.src)" />
+                    <span class="text-[11px] text-slate-400"><i class="fa-solid fa-magnifying-glass-plus mr-1"></i>Click diagram to zoom</span>
+                  </div>` : ''}
+
+                <div class="space-y-2.5">
+                  ${(q.options || []).map((o, i) => {
+                    let cls = 'border-slate-200 hover:border-navy hover:bg-slate-50';
+                    if (showFeedback) {
+                      if (i === q.correct) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+                      else if (ua === i) cls = 'border-rose-500 bg-rose-50 text-rose-950';
+                    } else if (ua === i) {
+                      cls = 'border-navy bg-navy/5 font-semibold';
+                    }
+                    return `<button onclick="app.selectOption(${i})" class="w-full text-left p-3.5 rounded-xl border transition flex items-center gap-3 ${cls}">
+                      <span class="w-7 h-7 rounded-lg bg-slate-100 text-xs font-bold flex items-center justify-center shrink-0">${String.fromCharCode(65 + i)}</span>
+                      <span class="text-sm">${o}</span>
+                    </button>`;
+                  }).join('')}
+                </div>
+
+                ${showFeedback ? `
+                  <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+                    <b class="text-navy">Explanation:</b> ${q.explanation || '—'}
+                  </div>` : ''}
+
+                <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap justify-between gap-2.5">
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="app.markForReview()" class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition">Mark for Review</button>
+                    <button onclick="app.clearResponse()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Clear Response</button>
+                  </div>
+                  <div class="flex gap-2">
+                    <button onclick="app.goQ(Math.max(0, ${t.idx - 1}))" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 transition">Prev</button>
+                    <button onclick="app.saveAndNext()" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition">Save & Next</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Question Palette -->
+              <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm h-fit space-y-4">
+                <h3 class="font-display font-bold text-sm text-navy">Question Palette</h3>
+                <div class="grid grid-cols-5 gap-2">
+                  ${t.questions.map((pq, i) => {
+                    if (this.cbtSubjectFilter !== 'All' && pq.subject !== this.cbtSubjectFilter) return '';
+                    let cls = 'bg-slate-100 text-slate-600'; // Not visited
+                    if (t.marked[pq.id]) cls = 'bg-amber-500 text-white';
+                    else if (t.answers[pq.id] !== undefined) cls = 'bg-emerald-600 text-white';
+                    else if (t.visited[pq.id]) cls = 'bg-rose-100 text-rose-800 border border-rose-200';
+                    if (i === t.idx) cls += ' ring-2 ring-navy ring-offset-1';
+                    return `<button onclick="app.goQ(${i})" class="h-9 rounded-lg text-xs font-bold transition ${cls}">${i + 1}</button>`;
+                  }).join('')}
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-[11px] text-slate-600">
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600"></span>Answered</div>
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-200"></span>Not Answered</div>
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span>Marked Review</div>
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border"></span>Not Visited</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      // =======================================================================
+      // 4. DETAILED TEST RESULT & ANALYSIS
+      // =======================================================================
+      renderResult() {
+        const r = this.lastResult;
+        const mot = this.getMotivationBand(r.scaled_score, this.currentStudent?.name);
+        const subjEntries = Object.entries(r.subj_stats || {});
+
+        const filteredQuestions = (r.questions || []).map((q, idx) => ({ q, idx, ua: r.answers[q.id] })).filter(item => {
+          if (this.reviewFilter === 'correct') return item.ua === item.q.correct;
+          if (this.reviewFilter === 'incorrect') return item.ua !== undefined && item.ua !== item.q.correct;
+          if (this.reviewFilter === 'skipped') return item.ua === undefined;
+          return true;
+        });
+
+        return `
+          <div class="space-y-6 fade-in">
+            <!-- Score-Band Motivational Banner -->
+            <div class="p-6 sm:p-8 rounded-3xl border shadow-sm ${mot.cardCls}">
+              <span class="inline-block text-[11px] font-bold uppercase px-3 py-1 rounded-full ${mot.badgeCls}">${mot.band}</span>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold mt-2">${r.test_title}</h1>
+              <p class="text-sm sm:text-base mt-2 max-w-3xl leading-relaxed">${mot.msg}</p>
+            </div>
+
+            <!-- Score Card Summary -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-navy text-white p-5 rounded-2xl shadow-sm">
+                <div class="text-xs text-slate-300">Scaled Score (+4 / -1)</div>
+                <div class="font-display text-3xl font-bold mt-1">${r.scaled_score}<span class="text-base text-slate-300">/720</span></div>
+                <div class="text-[11px] text-emerald-300 mt-1">Raw: ${r.raw_score}/${r.max_score}</div>
+              </div>
+              <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500">Correct / Wrong / Skipped</div>
+                <div class="font-display text-2xl font-bold mt-1">
+                  <span class="text-emerald-600">${r.correct}</span> / <span class="text-rose-600">${r.incorrect}</span> / <span class="text-slate-400">${r.unattempted}</span>
+                </div>
+              </div>
+              <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500">Accuracy</div>
+                <div class="font-display text-2xl font-bold text-navy mt-1">${r.accuracy}%</div>
+              </div>
+              <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500">Time Spent</div>
+                <div class="font-display text-2xl font-bold text-navy mt-1">${Math.floor(r.time_taken_sec / 60)}m ${r.time_taken_sec % 60}s</div>
+              </div>
+            </div>
+
+            <!-- Subject-wise Accuracy Breakdown Bars -->
+            ${subjEntries.length ? `
+              <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="font-display font-bold text-base text-navy mb-4">Subject-Wise Accuracy Breakdown</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  ${subjEntries.map(([sub, s]) => {
+                    const acc = (s.correct + s.incorrect) > 0 ? Math.round((s.correct / (s.correct + s.incorrect)) * 100) : 0;
+                    return `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div class="flex justify-between items-center mb-1.5">
+                        <span class="font-bold text-sm text-navy">${sub}</span>
+                        <span class="text-xs font-bold ${acc >= 70 ? 'text-emerald-700' : acc >= 45 ? 'text-amber-700' : 'text-rose-700'}">${acc}%</span>
+                      </div>
+                      <div class="text-xs text-slate-500 mb-2">Score: ${s.score}/${s.maxScore} (${s.correct}C • ${s.incorrect}W)</div>
+                      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full ${acc >= 70 ? 'bg-emerald-500' : acc >= 45 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${acc}%"></div>
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>` : ''}
+
+            <!-- Question-by-Question Solution Review -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                <h2 class="font-display font-bold text-lg text-navy">Solution Review</h2>
+                <button onclick="app.setTab('home')" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold transition">Back to Dashboard</button>
+              </div>
+
+              ${!r.questions
+                ? `<p class="text-xs text-slate-500">Per-question review is available right after submitting a test. Your subject-wise accuracy summary is preserved above.</p>`
+                : `
+                  <!-- Filter Tabs -->
+                  <div class="flex flex-wrap gap-2 mb-4">
+                    ${[
+                      { id: 'all', label: `All (${r.questions.length})` },
+                      { id: 'correct', label: `Correct (${r.correct})` },
+                      { id: 'incorrect', label: `Incorrect (${r.incorrect})` },
+                      { id: 'skipped', label: `Skipped (${r.unattempted})` }
+                    ].map(f => `
+                      <button onclick="app.reviewFilter='${f.id}';app.render()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                        this.reviewFilter === f.id ? 'bg-navy text-white border-navy' : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-navy'
+                      }">${f.label}</button>
+                    `).join('')}
+                  </div>
+
+                  <div class="space-y-3">
+                    ${filteredQuestions.length === 0
+                      ? `<p class="text-xs text-slate-500 py-4 text-center">No questions match this filter.</p>`
+                      : filteredQuestions.map(({ q, idx, ua }) => {
+                          const ok = ua === q.correct;
+                          const img = q.image_url || q.image || '';
+                          return `<div class="p-4 rounded-xl border text-xs ${ua===undefined?'bg-slate-50 border-slate-200':ok?'bg-emerald-50/60 border-emerald-200':'bg-rose-50/60 border-rose-200'}">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                              <span class="font-bold text-navy">Q${idx + 1}. ${q.subject} • ${q.topic || 'General'}</span>
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${ua===undefined?'bg-slate-200 text-slate-700':ok?'bg-emerald-600 text-white':'bg-rose-600 text-white'}">${ua===undefined?'Skipped':ok?'Correct':'Incorrect'}</span>
+                            </div>
+                            <div class="font-medium text-navy text-sm mb-2 whitespace-pre-line">${q.text}</div>
+                            ${img ? `<img src="${img}" onerror="this.onerror=null;this.src='${IMG_FALLBACK}';" class="max-h-44 rounded-lg border bg-white mb-2 cursor-zoom-in" onclick="app.openLightbox(this.src)" />` : ''}
+                            <div class="mb-1.5">Your Answer: <b>${ua===undefined?'Skipped':q.options[ua]}</b> &nbsp;|&nbsp; Correct Answer: <b class="text-emerald-700">${q.options[q.correct]}</b></div>
+                            <div class="text-slate-600 leading-relaxed"><b>Explanation:</b> ${q.explanation || '—'}</div>
+                          </div>`;
+                        }).join('')}
+                  </div>
+                `
+              }
+            </div>
+          </div>
+        `;
+      },
+
+      // =======================================================================
+      // 5. PAST ATTEMPTS HISTORY TAB
+      // =======================================================================
+      renderHistory() {
+        const myAtts = this.attempts.filter(a => a.student_id === this.currentStudent.id);
+        return `
+          <div class="space-y-6 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="font-display text-2xl font-bold text-navy">Past Attempts History</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Track your scaled score (/720) and accuracy progress across every test.</p>
+              </div>
+              <button onclick="app.openQuickDrillModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                <i class="fa-solid fa-plus mr-1"></i>Take New Drill
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              ${myAtts.length === 0
+                ? `<div class="p-10 text-center space-y-2">
+                     <i class="fa-solid fa-clock-rotate-left text-3xl text-slate-300"></i>
+                     <p class="text-sm font-semibold text-navy">No attempts yet</p>
+                     <p class="text-xs text-slate-500">Complete your first Quick Drill or Mock Test to see your progress here.</p>
+                   </div>`
+                : `<div class="overflow-x-auto">
+                     <table class="w-full text-left text-xs">
+                       <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
+                         <tr>
+                           <th class="p-4">Test Name</th>
+                           <th class="p-4">Date</th>
+                           <th class="p-4">Raw</th>
+                           <th class="p-4">Scaled /720</th>
+                           <th class="p-4">Accuracy</th>
+                           <th class="p-4 text-right">Action</th>
+                         </tr>
+                       </thead>
+                       <tbody class="divide-y divide-slate-100">
+                         ${myAtts.map(a => `
+                           <tr class="hover:bg-slate-50">
+                             <td class="p-4 font-semibold text-navy">${a.test_title}</td>
+                             <td class="p-4 text-slate-500">${a.date}</td>
+                             <td class="p-4 text-slate-600">${a.raw_score}/${a.max_score}</td>
+                             <td class="p-4 font-display font-bold text-emerald-700">${a.scaled_score}/720</td>
+                             <td class="p-4"><span class="px-2 py-0.5 rounded-full font-semibold ${a.accuracy>=70?'bg-emerald-50 text-emerald-700':a.accuracy>=45?'bg-amber-50 text-amber-700':'bg-rose-50 text-rose-700'}">${a.accuracy}%</span></td>
+                             <td class="p-4 text-right">
+                               <button onclick="app.viewPastAttempt('${a.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy font-semibold transition">View Analysis</button>
+                             </td>
+                           </tr>
+                         `).join('')}
+                       </tbody>
+                     </table>
+                   </div>`
+              }
+            </div>
+          </div>
+        `;
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
