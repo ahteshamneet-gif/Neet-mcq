@@ -209,6 +209,7 @@
   </div>
 
 <script>
+const SESSION_KEY = 'nml_student_session';
 let supa = null, examDateStr = '2027-05-02T14:00:00';
 let currentStudent = null, questions = [], attempts = [];
 let quizQuestions = [], answers = {}, marked = new Set();
@@ -246,6 +247,18 @@ async function bootCloud() {
     supa = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
     badge.textContent = 'Live Cloud';
     badge.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+
+    // Auto-restore student session on reload
+    const savedSession = sessionStorage.getItem(SESSION_KEY);
+    if (savedSession) {
+      try {
+        currentStudent = JSON.parse(savedSession);
+        await loadStudentData();
+        showView('dashboard');
+      } catch (err) {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+    }
   } catch (e) {
     badge.textContent = 'Offline';
     badge.className = 'px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold';
@@ -295,16 +308,25 @@ async function login() {
   if (!data || (data.password !== hashed && data.password !== rawPass)) {
     return toast('Invalid Student ID/Email or Password.', true);
   }
-  // Auto-upgrade legacy plain-text password to SHA-256 hash
   if (data.password === rawPass) {
     supa.from('neet_students').update({ password: hashed }).eq('student_id', data.student_id);
   }
   currentStudent = data;
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+    student_id: data.student_id,
+    name: data.name,
+    email: data.email || null
+  }));
   await loadStudentData();
   showView('dashboard');
 }
 
-function logout() { currentStudent = null; clearInterval(timerInt); showView('login'); }
+function logout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  currentStudent = null;
+  clearInterval(timerInt);
+  showView('login');
+}
 
 async function loadStudentData() {
   document.getElementById('dashName').textContent = currentStudent.name;
