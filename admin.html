@@ -3,761 +3,855 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neet Micro Learning — Admin & Muse Portal</title>
+  <title>Neet Micro Learning — Admin Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
-    :root { --navy: #0F2942; --navy-light: #1E3A5F; --bg: #F8FAFC; }
-    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #0F172A; overflow-x: hidden; }
+    :root { --navy: #0F2942; --bg: #F8FAFC; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #0F172A; }
     .bg-navy { background-color: var(--navy); }
     .text-navy { color: var(--navy); }
-
-    /* Smooth animations */
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.96); }
-      to { opacity: 1; transform: scale(1); }
-    }
-    .animate-panel { animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .animate-modal { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-    .card-smooth {
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 1rem;
-      box-shadow: 0 1px 3px rgba(15, 41, 66, 0.04);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    .card-smooth:hover { box-shadow: 0 8px 24px -6px rgba(15, 41, 66, 0.08); }
-    .nav-btn { transition: all 0.18s ease; }
-    .nav-btn.active { background: #1E3A5F; color: #FFFFFF; box-shadow: inset 3px 0 0 #10B981; }
-    .btn-press { transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.18s ease; }
-    .btn-press:active { transform: scale(0.97); }
-    .progress-bar { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
-
-    /* Toast */
-    #toast { transition: opacity 0.25s ease, transform 0.25s ease; }
-    #toast.hidden-toast { opacity: 0; transform: translateY(16px); pointer-events: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-panel { animation: fadeUp 0.25s ease forwards; }
+    .card-smooth { background: #FFF; border: 1px solid #E2E8F0; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15,41,66,.04); }
+    .nav-btn.active { background: #1E3A5F; color: #FFF; box-shadow: inset 3px 0 0 #10B981; }
+    .progress-bar { transition: width .5s ease; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row">
+<body class="min-h-screen">
 
-  <!-- Sidebar -->
-  <aside class="w-full md:w-64 bg-navy text-slate-200 flex flex-col shrink-0 shadow-xl z-20">
-    <div class="p-5 border-b border-white/10">
+  <!-- ADMIN PASSCODE GATE -->
+  <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="card-smooth p-8 max-w-md w-full space-y-5 shadow-xl">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-extrabold flex items-center justify-center text-lg shadow-lg">N</div>
+        <div class="w-11 h-11 rounded-xl bg-navy text-white font-extrabold flex items-center justify-center text-xl">N</div>
         <div>
-          <h1 class="font-bold text-white leading-tight tracking-tight">Neet Micro Learning</h1>
-          <p class="text-[11px] text-emerald-300/90 font-medium">Admin & Muse Portal</p>
+          <h1 class="text-xl font-bold text-navy">Neet Micro Learning</h1>
+          <p class="text-xs text-slate-500">Protected Admin Portal</p>
         </div>
       </div>
+      <div class="space-y-3">
+        <label class="text-xs font-semibold text-slate-600">Enter Admin Passcode</label>
+        <input id="gatePassInput" type="password" placeholder="Admin passcode" onkeydown="if(event.key==='Enter') verifyAdminGate()" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <p id="gateError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-2 rounded-lg border border-rose-200"></p>
+      </div>
+      <button id="gateSubmitBtn" onclick="verifyAdminGate()" class="w-full py-3 rounded-xl bg-navy text-white text-sm font-bold hover:opacity-95">Unlock Admin Panel</button>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN APP -->
+  <div id="adminApp" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Mobile Top Bar -->
+    <div class="md:hidden bg-navy text-white px-4 py-3 flex justify-between items-center sticky top-0 z-40">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500 font-bold flex items-center justify-center">N</div>
+        <span class="font-bold text-sm">Neet Micro Learning</span>
+      </div>
+      <button onclick="toggleSidebar()" class="px-3 py-1.5 rounded-lg bg-white/10 text-sm font-semibold">Menu</button>
     </div>
 
-    <nav class="p-3 space-y-1 flex-1" id="navMenu">
-      <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
-        <span>📊</span><span>Overview Dashboard</span>
-      </button>
-      <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
-        <span>👥</span><span>Students & ID Gen</span>
-      </button>
-      <button onclick="switchTab('questions')" data-tab="questions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
-        <span>📚</span><span>Question Bank</span>
-      </button>
-      <button onclick="switchTab('bulk')" data-tab="bulk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
-        <span>⚡</span><span>Bulk Import / Export</span>
-      </button>
-      <button onclick="switchTab('tests')" data-tab="tests" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
-        <span>🗓️</span><span>Scheduled Tests</span>
-      </button>
-      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
-        <span>⚙️</span><span>Settings & Cloud</span>
-      </button>
-    </nav>
-
-    <div class="p-4 border-t border-white/10 text-xs space-y-2.5 bg-black/10">
-      <div class="flex justify-between items-center">
-        <span class="text-slate-400">NEET 2027</span>
-        <span class="font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full" id="sideCountdown">--d</span>
-      </div>
-      <div id="supaStatusBadge" class="flex items-center gap-2 text-amber-300">
-        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Local Mode</span>
-      </div>
-      <div id="autoSyncIndicator" class="text-[11px] text-slate-400 hidden">Syncing to Supabase...</div>
-      <a href="index.html" target="_blank" class="btn-press block text-center mt-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold">Open Student Portal ↗</a>
-    </div>
-  </aside>
-
-  <!-- Main Content -->
-  <main class="flex-1 p-5 md:p-8 overflow-y-auto">
-    <div id="toast" class="hidden-toast fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-semibold flex items-center gap-2"></div>
-
-    <!-- OVERVIEW TAB -->
-    <section id="tab-overview" class="tab-panel animate-panel space-y-6">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 class="text-2xl font-bold text-navy tracking-tight">Overview Dashboard</h2>
-          <p class="text-sm text-slate-500">Live auto-synced analytics for Neet Micro Learning.</p>
-        </div>
-        <button onclick="syncFromSupabase()" class="btn-press px-4 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold shadow-sm hover:opacity-90">↻ Sync from Cloud</button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="card-smooth p-5">
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Students</p>
-          <p class="text-3xl font-extrabold text-navy mt-2" id="statStudents">0</p>
-        </div>
-        <div class="card-smooth p-5">
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Question Bank</p>
-          <p class="text-3xl font-extrabold text-emerald-600 mt-2" id="statQuestions">0</p>
-        </div>
-        <div class="card-smooth p-5">
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Scheduled Tests</p>
-          <p class="text-3xl font-extrabold text-amber-600 mt-2" id="statTests">0</p>
-        </div>
-        <div class="card-smooth p-5">
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Attempts</p>
-          <p class="text-3xl font-extrabold text-indigo-600 mt-2" id="statAttempts">0</p>
-        </div>
-      </div>
-
-      <div class="card-smooth p-6 space-y-4">
-        <h3 class="font-bold text-navy">Subject-wise Question Coverage</h3>
-        <div id="subjectBars" class="space-y-3"></div>
-      </div>
-    </section>
-
-    <!-- STUDENTS TAB -->
-    <section id="tab-students" class="tab-panel hidden space-y-6">
-      <div>
-        <h2 class="text-2xl font-bold text-navy tracking-tight">Students & ID Generator</h2>
-        <p class="text-sm text-slate-500">Every new student automatically uploads to Supabase.</p>
-      </div>
-
-      <div class="card-smooth p-6">
-        <h3 class="font-semibold text-navy mb-4">Generate & Add New Student</h3>
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
-          <input id="stuName" type="text" placeholder="Student Full Name" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-          <input id="stuId" type="text" placeholder="ID (e.g. NML27-1010)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
-          <input id="stuPass" type="text" placeholder="Password" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
-          <input id="stuTarget" type="number" value="650" placeholder="Target /720" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-          <div class="flex gap-2">
-            <button onclick="generateStudentCreds()" class="btn-press px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-navy">Auto</button>
-            <button onclick="addStudent()" class="btn-press flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Add</button>
+    <!-- Sidebar -->
+    <aside id="sidebar" class="hidden md:flex fixed md:static inset-y-0 left-0 w-64 bg-navy text-slate-200 flex-col shrink-0 z-50 shadow-xl">
+      <div class="p-5 border-b border-white/10 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white font-extrabold flex items-center justify-center text-lg">N</div>
+          <div>
+            <h1 class="font-bold text-white leading-tight text-sm">Neet Micro Learning</h1>
+            <p class="text-[11px] text-emerald-300">Admin Portal</p>
           </div>
         </div>
+        <button onclick="toggleSidebar()" class="md:hidden text-white/70 hover:text-white text-lg">X</button>
       </div>
-
-      <div class="card-smooth overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
-            <tr>
-              <th class="p-4">Student ID</th>
-              <th class="p-4">Name</th>
-              <th class="p-4">Password</th>
-              <th class="p-4">Attempts</th>
-              <th class="p-4">Avg Score</th>
-              <th class="p-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="studentsTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
+      <nav class="p-3 space-y-1 flex-1 overflow-y-auto">
+        <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Overview</button>
+        <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Students</button>
+        <button onclick="switchTab('questions')" data-tab="questions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Question Bank</button>
+        <button onclick="switchTab('bulk')" data-tab="bulk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Safe Bulk Import</button>
+        <button onclick="switchTab('tests')" data-tab="tests" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Scheduled Tests</button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">Sync & Settings</button>
+      </nav>
+      <div class="p-4 border-t border-white/10 text-xs space-y-2 bg-black/10">
+        <div class="flex justify-between"><span class="text-slate-400">NEET 2027</span><span class="font-bold text-emerald-400" id="sideCountdown">--d</span></div>
+        <div id="syncBadge" class="flex items-center gap-2 text-amber-300"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Connecting...</span></div>
+        <a href="index.html" target="_blank" class="block text-center py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold">Student Portal</a>
+        <button onclick="adminLogout()" class="w-full py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-semibold">Lock / Logout</button>
       </div>
-    </section>
+    </aside>
 
-    <!-- QUESTIONS TAB -->
-    <section id="tab-questions" class="tab-panel hidden space-y-6">
-      <div class="flex justify-between items-center">
-        <div>
-          <h2 class="text-2xl font-bold text-navy tracking-tight">Question Bank</h2>
-          <p class="text-sm text-slate-500">Create, edit, attach GitHub diagrams securely — auto-saved to Supabase.</p>
+    <!-- Main -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+      <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold"></div>
+
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab-panel animate-panel space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-navy">Overview Dashboard</h2>
+            <p class="text-sm text-slate-500">Real-time totals across the entire cloud bank (no 1,000-row cap).</p>
+          </div>
+          <button onclick="loadAllFromCloud()" class="px-4 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">Refresh Cloud</button>
         </div>
-        <button id="cancelEditBtn" onclick="resetQuestionForm()" class="hidden btn-press px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold">Cancel Edit</button>
-      </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-smooth p-5"><p class="text-xs text-slate-500 font-semibold uppercase">Students</p><p class="text-3xl font-extrabold text-navy mt-1" id="statStudents">0</p></div>
+          <div class="card-smooth p-5"><p class="text-xs text-slate-500 font-semibold uppercase">Total Questions</p><p class="text-3xl font-extrabold text-emerald-600 mt-1" id="statQuestions">0</p></div>
+          <div class="card-smooth p-5"><p class="text-xs text-slate-500 font-semibold uppercase">Scheduled Tests</p><p class="text-3xl font-extrabold text-amber-600 mt-1" id="statTests">0</p></div>
+          <div class="card-smooth p-5"><p class="text-xs text-slate-500 font-semibold uppercase">Test Attempts</p><p class="text-3xl font-extrabold text-indigo-600 mt-1" id="statAttempts">0</p></div>
+        </div>
+        <div class="card-smooth p-6 space-y-3">
+          <h3 class="font-bold text-navy">Subject-wise Question Bank</h3>
+          <div id="subjectBars" class="space-y-3"></div>
+        </div>
+      </section>
 
-      <div class="card-smooth p-6 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <select id="qSubject" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+      <!-- STUDENTS -->
+      <section id="tab-students" class="tab-panel hidden space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-navy">Students & Credential Manager</h2>
+            <p class="text-sm text-slate-500">Passwords are SHA-256 hashed and never displayed or exported.</p>
+          </div>
+          <button onclick="exportStudentsCsv()" class="px-4 py-2 rounded-xl bg-slate-200 text-navy text-xs font-bold hover:bg-slate-300">Export CSV (No Passwords)</button>
+        </div>
+
+        <div class="card-smooth p-5 space-y-3">
+          <h3 class="font-semibold text-navy">Create New Student</h3>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input id="stuName" type="text" placeholder="Full Name *" class="px-3.5 py-2.5 border rounded-xl text-sm" />
+            <input id="stuEmail" type="email" placeholder="Email (Optional — ID works for login)" class="px-3.5 py-2.5 border rounded-xl text-sm" />
+            <input id="stuId" type="text" placeholder="Student ID (auto if blank)" class="px-3.5 py-2.5 border rounded-xl text-sm font-mono" />
+            <input id="stuPass" type="text" placeholder="Temporary Password *" class="px-3.5 py-2.5 border rounded-xl text-sm font-mono" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="autoGenStudent()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Auto-Generate ID & Pass</button>
+            <button onclick="createStudent()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Create Student</button>
+          </div>
+          <div id="createdBanner" class="hidden bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs text-emerald-900"></div>
+        </div>
+
+        <div class="card-smooth overflow-x-auto">
+          <table class="w-full text-left text-sm min-w-[640px]">
+            <thead class="bg-slate-50 border-b text-xs text-slate-500 uppercase">
+              <tr>
+                <th class="p-3.5">Student ID</th>
+                <th class="p-3.5">Name</th>
+                <th class="p-3.5">Email</th>
+                <th class="p-3.5">Password</th>
+                <th class="p-3.5">Attempts</th>
+                <th class="p-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- QUESTION BANK -->
+      <section id="tab-questions" class="tab-panel hidden space-y-6">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-2xl font-bold text-navy">Question Bank</h2>
+            <p class="text-sm text-slate-500">Standard NEET NCERT chapters, live student preview, and full edit support.</p>
+          </div>
+          <button id="cancelEditBtn" onclick="resetQForm()" class="hidden px-4 py-2 rounded-xl bg-slate-200 text-xs font-semibold">Cancel Edit</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card-smooth p-5 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <select id="qSubject" onchange="populateChapterDropdown('qSubject','qChapter','qChapterCustom')" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Botany">Botany</option>
+                <option value="Zoology">Zoology</option>
+              </select>
+              <select id="qDifficulty" onchange="updateLivePreview()" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+                <option value="Easy">Easy</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="qChapter" onchange="toggleCustomChapter('qChapter','qChapterCustom');updateLivePreview()" class="px-3 py-2.5 border rounded-xl text-sm bg-white"></select>
+              <select id="qType" onchange="updateLivePreview()" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+                <option value="Single Correct">Single Correct</option>
+                <option value="Assertion-Reason">Assertion-Reason</option>
+                <option value="Statement-Based">Statement-Based</option>
+                <option value="Match the Column">Match the Column</option>
+                <option value="Diagram-Based">Diagram-Based</option>
+              </select>
+            </div>
+            <input id="qChapterCustom" oninput="updateLivePreview()" type="text" placeholder="Type custom chapter name..." class="hidden w-full px-3 py-2 border rounded-xl text-sm" />
+            <div class="grid grid-cols-2 gap-3">
+              <select id="qClassLevel" class="px-3 py-2 border rounded-xl text-sm bg-white">
+                <option value="">Class (Optional)</option>
+                <option value="11">Class 11</option>
+                <option value="12">Class 12</option>
+              </select>
+              <input id="qPyqYear" type="text" placeholder="PYQ Year (e.g. 2024)" class="px-3 py-2 border rounded-xl text-sm" />
+            </div>
+            <textarea id="qText" oninput="updateLivePreview()" rows="3" placeholder="Question text (supports Ω, µ, x², $LaTeX$)" class="w-full px-3 py-2.5 border rounded-xl text-sm"></textarea>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="qOpt0" oninput="updateLivePreview()" type="text" placeholder="Option A" class="px-3 py-2 border rounded-xl text-sm" />
+              <input id="qOpt1" oninput="updateLivePreview()" type="text" placeholder="Option B" class="px-3 py-2 border rounded-xl text-sm" />
+              <input id="qOpt2" oninput="updateLivePreview()" type="text" placeholder="Option C" class="px-3 py-2 border rounded-xl text-sm" />
+              <input id="qOpt3" oninput="updateLivePreview()" type="text" placeholder="Option D" class="px-3 py-2 border rounded-xl text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="qCorrect" onchange="updateLivePreview()" class="px-3 py-2 border rounded-xl text-sm bg-white">
+                <option value="0">Correct: A</option>
+                <option value="1">Correct: B</option>
+                <option value="2">Correct: C</option>
+                <option value="3">Correct: D</option>
+              </select>
+              <input id="qExplanation" type="text" placeholder="Explanation *" class="px-3 py-2 border rounded-xl text-sm" />
+            </div>
+            <div class="flex flex-wrap gap-2 items-center bg-slate-50 p-3 rounded-xl border border-dashed">
+              <input id="qImageFile" type="file" accept="image/*" class="text-xs" />
+              <button type="button" onclick="uploadImage()" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold">Upload to GitHub</button>
+              <input id="qImageUrl" oninput="updateLivePreview()" type="text" placeholder="or paste image_url" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
+            </div>
+            <button id="saveQBtn" onclick="saveQuestion()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Save Question to Cloud</button>
+          </div>
+
+          <div class="card-smooth p-5 bg-slate-50/70 space-y-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Student Preview</p>
+            <div id="pvContainer" class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+              <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+                <span id="pvSub" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Physics</span>
+                <span id="pvType" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Single Correct</span>
+                <span id="pvDiff" class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">Medium</span>
+              </div>
+              <p id="pvQuestion" class="text-sm font-semibold text-navy leading-relaxed">Start typing to preview how students will see this question...</p>
+              <img id="pvImg" class="hidden max-h-56 rounded-lg border mx-auto" />
+              <div id="pvOptions" class="space-y-2 text-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <input id="fSearch" oninput="renderQuestions()" type="text" placeholder="Search..." class="col-span-2 md:col-span-1 px-3 py-2 bg-white border rounded-xl text-sm" />
+          <select id="fSubject" onchange="populateFilterChapters();renderQuestions()" class="px-3 py-2 bg-white border rounded-xl text-sm">
+            <option value="All">All Subjects</option>
             <option value="Physics">Physics</option>
             <option value="Chemistry">Chemistry</option>
             <option value="Botany">Botany</option>
             <option value="Zoology">Zoology</option>
           </select>
-          <input id="qTopic" type="text" placeholder="Topic (e.g. Genetics, Optics)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          <select id="qType" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
-            <option value="MCQ">MCQ</option>
-            <option value="Assertion-Reason">Assertion-Reason</option>
-            <option value="Statement">Statement I/II</option>
-            <option value="Match">Match the Following</option>
-          </select>
-          <select id="qDifficulty" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+          <select id="fChapter" onchange="renderQuestions()" class="px-3 py-2 bg-white border rounded-xl text-sm"><option value="All">All Chapters</option></select>
+          <select id="fDifficulty" onchange="renderQuestions()" class="px-3 py-2 bg-white border rounded-xl text-sm">
+            <option value="All">All Difficulty</option>
             <option value="Easy">Easy</option>
-            <option value="Medium" selected>Medium</option>
+            <option value="Medium">Medium</option>
             <option value="Hard">Hard</option>
           </select>
-        </div>
-
-        <textarea id="qText" rows="3" placeholder="Enter question prompt..." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input id="qOpt0" type="text" placeholder="Option A" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          <input id="qOpt1" type="text" placeholder="Option B" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          <input id="qOpt2" type="text" placeholder="Option C" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          <input id="qOpt3" type="text" placeholder="Option D" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <select id="qCorrect" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
-            <option value="0">Correct: Option A</option>
-            <option value="1">Correct: Option B</option>
-            <option value="2">Correct: Option C</option>
-            <option value="3">Correct: Option D</option>
+          <select id="fType" onchange="renderQuestions()" class="px-3 py-2 bg-white border rounded-xl text-sm">
+            <option value="All">All Types</option>
+            <option value="Single Correct">Single Correct</option>
+            <option value="Assertion-Reason">Assertion-Reason</option>
+            <option value="Statement-Based">Statement-Based</option>
+            <option value="Match the Column">Match the Column</option>
+            <option value="Diagram-Based">Diagram-Based</option>
           </select>
-          <input id="qExplanation" type="text" placeholder="Explanation / Solution" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          <input id="qHint" type="text" placeholder="Admin-only Hint (optional)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
         </div>
 
-        <!-- Secure GitHub Upload via Vercel /api/upload-image -->
-        <div class="flex flex-col md:flex-row gap-3 items-center bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300">
-          <input id="qImageFile" type="file" accept="image/*" class="text-xs text-slate-600" />
-          <button type="button" onclick="handleImageUpload()" class="btn-press px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90 shrink-0">Upload Image Securely</button>
-          <input id="qImageUrl" type="text" placeholder="Image URL (auto-filled after upload)" class="flex-1 w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white" />
+        <div class="card-smooth overflow-x-auto">
+          <table class="w-full text-left text-sm min-w-[700px]">
+            <thead class="bg-slate-50 border-b text-xs text-slate-500 uppercase">
+              <tr>
+                <th class="p-3.5">Subject / Chapter</th>
+                <th class="p-3.5">Question</th>
+                <th class="p-3.5">Type / Diff</th>
+                <th class="p-3.5">Img</th>
+                <th class="p-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="questionsTableBody" class="divide-y"></tbody>
+          </table>
         </div>
-        <div id="imgPreviewWrap" class="hidden"><img id="imgPreview" class="max-h-40 rounded-xl border border-slate-200" /></div>
+      </section>
 
-        <button id="saveQBtn" onclick="saveQuestion()" class="btn-press px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Save & Auto-Sync Question</button>
-      </div>
-
-      <div class="flex gap-3">
-        <input id="qSearch" oninput="renderQuestions()" type="text" placeholder="Search questions or topics..." class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm" />
-        <select id="qFilterSub" onchange="renderQuestions()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm">
-          <option value="All">All Subjects</option>
-          <option value="Physics">Physics</option>
-          <option value="Chemistry">Chemistry</option>
-          <option value="Botany">Botany</option>
-          <option value="Zoology">Zoology</option>
-        </select>
-      </div>
-
-      <div class="card-smooth overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
-            <tr>
-              <th class="p-4">Subject & Topic</th>
-              <th class="p-4">Question</th>
-              <th class="p-4">Media</th>
-              <th class="p-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="questionsTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- BULK IMPORT / EXPORT TAB -->
-    <section id="tab-bulk" class="tab-panel hidden space-y-6">
-      <div>
-        <h2 class="text-2xl font-bold text-navy tracking-tight">Bulk Import / Export</h2>
-        <p class="text-sm text-slate-500">Paste a JSON array of questions — imported rows automatically upload to Supabase.</p>
-      </div>
-      <div class="card-smooth p-6 space-y-4">
-        <textarea id="bulkJson" rows="8" placeholder='[{"subject":"Botany","topic":"Cell","question":"Powerhouse of cell?","options":["Nucleus","Mitochondria","Ribosome","Golgi"],"correct_index":1,"explanation":"ATP synthesis happens here."}]' class="w-full p-4 border border-slate-200 rounded-xl font-mono text-xs bg-slate-50"></textarea>
-        <div class="flex flex-wrap gap-3">
-          <button onclick="importBulkJson()" class="btn-press px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Validate, Import & Auto-Sync</button>
-          <button onclick="exportJson()" class="btn-press px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">Download Bank (.json)</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCHEDULED TESTS TAB -->
-    <section id="tab-tests" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-navy tracking-tight">Scheduled Tests</h2>
-      <div class="card-smooth p-6 grid grid-cols-1 md:grid-cols-4 gap-3">
-        <input id="tTitle" type="text" placeholder="Test Title (e.g. Grand Mock #1)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-        <input id="tStart" type="datetime-local" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-        <input id="tDuration" type="number" value="180" placeholder="Minutes" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-        <button onclick="addScheduledTest()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Schedule & Sync</button>
-      </div>
-      <div id="testsList" class="space-y-3"></div>
-    </section>
-
-    <!-- SETTINGS TAB -->
-    <section id="tab-settings" class="tab-panel hidden space-y-6">
-      <div class="flex justify-between items-center">
+      <!-- SAFE BULK IMPORT -->
+      <section id="tab-bulk" class="tab-panel hidden space-y-6">
         <div>
-          <h2 class="text-2xl font-bold text-navy tracking-tight">Settings & Cloud Connections</h2>
-          <p class="text-sm text-slate-500">GitHub PAT stays securely in Vercel Environment Variables (`GITHUB_PAT`).</p>
+          <h2 class="text-2xl font-bold text-navy">Safe Bulk Import / Export</h2>
+          <p class="text-sm text-slate-500">Step 1 validates and previews without saving. Step 2 inserts only valid, non-duplicate questions.</p>
         </div>
-        <button onclick="saveSettings()" class="btn-press px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90 shadow-sm">Save All Settings</button>
-      </div>
+        <div class="card-smooth p-5 space-y-4">
+          <textarea id="bulkJson" rows="8" placeholder='[{"subject":"Physics","topic":"Kinematics","question":"...","options":["...","...","...","..."],"correct_index":1,"explanation":"..."}]' class="w-full p-4 border rounded-xl font-mono text-xs bg-slate-50"></textarea>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="validateAndPreview()" class="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:opacity-90">1. Validate & Preview</button>
+            <button id="confirmImportBtn" onclick="confirmImport()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">2. Confirm Import</button>
+            <button onclick="exportBankJson()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-navy text-sm font-bold hover:bg-slate-300">Export Full Bank (.json)</button>
+          </div>
+        </div>
+        <div id="previewPanel" class="hidden card-smooth p-5 space-y-4">
+          <div class="grid grid-cols-3 gap-3 text-center text-xs">
+            <div class="bg-emerald-50 p-3 rounded-xl text-emerald-800 font-bold" id="pvValidCount">Valid: 0</div>
+            <div class="bg-amber-50 p-3 rounded-xl text-amber-800 font-bold" id="pvDupCount">Duplicates: 0</div>
+            <div class="bg-rose-50 p-3 rounded-xl text-rose-700 font-bold" id="pvErrCount">Errors: 0</div>
+          </div>
+          <div id="pvMessages" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+        </div>
+        <div id="importResultPanel" class="hidden bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-sm text-emerald-900"></div>
+      </section>
 
-      <div class="card-smooth p-6 space-y-4">
-        <h3 class="font-bold text-navy">General & Security</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="text-xs font-semibold text-slate-500">Portal Name</label>
-            <input id="setAppName" type="text" value="Neet Micro Learning" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-500">NEET 2027 Target Date</label>
-            <input id="setExamDate" type="datetime-local" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-500">Admin Passcode (Vercel ADMIN_PASSCODE)</label>
-            <input id="setAdminPass" type="password" placeholder="Enter passcode" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          </div>
+      <!-- SCHEDULED TESTS -->
+      <section id="tab-tests" class="tab-panel hidden space-y-6">
+        <h2 class="text-2xl font-bold text-navy">Scheduled Tests</h2>
+        <div class="card-smooth p-5 grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input id="tTitle" type="text" placeholder="Test Title" class="px-3 py-2.5 border rounded-xl text-sm" />
+          <input id="tStart" type="datetime-local" class="px-3 py-2.5 border rounded-xl text-sm" />
+          <input id="tDuration" type="number" value="180" class="px-3 py-2.5 border rounded-xl text-sm" />
+          <button onclick="addScheduledTest()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Schedule Test</button>
         </div>
-      </div>
+        <div id="testsList" class="space-y-3"></div>
+      </section>
 
-      <div class="card-smooth p-6 space-y-4">
-        <h3 class="font-bold text-navy">Supabase Database Sync</h3>
-        <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">Use your <strong>public anon / publishable key</strong> (`eyJ...` or `sb_publishable_...`). Never paste the `secret` / `service_role` key here.</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-xs font-semibold text-slate-500">Supabase Project URL</label>
-            <input id="setSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-500">Supabase Anon Key</label>
-            <input id="setSupaKey" type="password" placeholder="eyJhbGci... or sb_publishable_..." class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="tab-panel hidden space-y-6">
+        <h2 class="text-2xl font-bold text-navy">Cloud Sync & Settings</h2>
+        <div class="card-smooth p-6 space-y-3 text-sm">
+          <p><strong>Cloud Status:</strong> <span id="settingsCloudState" class="font-bold text-navy">Checking...</span></p>
+          <p class="text-slate-500 text-xs">Supabase URL and public anon key are loaded automatically from Vercel Environment Variables via <code>/api/config</code>. No secret keys are stored in this page.</p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="loadAllFromCloud()" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold">Re-sync Everything from Supabase</button>
           </div>
         </div>
-        <div class="flex flex-wrap gap-3">
-          <button onclick="testSupabase()" class="btn-press px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold hover:bg-slate-50">Test Connection</button>
-          <button onclick="pushAllLocalToSupabase()" class="btn-press px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Force Push All Local Data</button>
-          <button onclick="syncFromSupabase()" class="btn-press px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">Pull from Supabase</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- STUDENT ANALYTICS MODAL -->
-  <div id="analyticsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="animate-modal bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between items-start">
-        <div>
-          <h3 class="text-xl font-bold text-navy" id="modStuName">Student Name</h3>
-          <p class="text-xs font-mono text-slate-500" id="modStuId">ID</p>
-        </div>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
-      </div>
-      <div id="modStuStats" class="grid grid-cols-3 gap-3 text-center"></div>
-      <div class="max-h-60 overflow-y-auto space-y-2" id="modStuHistory"></div>
-    </div>
+      </section>
+    </main>
   </div>
 
 <script>
-  const KEYS = {
-    settings: 'neet27_settings',
-    students: 'neet27_students',
-    questions: 'neet27_questions',
-    scheduled: 'neet27_scheduled',
-    attempts: 'neet27_attempts'
-  };
+const CHAPTERS = {
+  Physics: ['Units and Measurements','Kinematics','Laws of Motion','Work, Energy and Power','Rotational Motion','Gravitation','Properties of Solids and Liquids','Thermodynamics','Kinetic Theory of Gases','Oscillations and Waves','Electrostatics','Current Electricity','Moving Charges and Magnetism','Electromagnetic Induction','Alternating Current','Electromagnetic Waves','Optics','Dual Nature of Matter','Atoms and Nuclei','Electronic Devices'],
+  Chemistry: ['Some Basic Concepts of Chemistry','Structure of Atom','Chemical Bonding','Chemical Thermodynamics','Equilibrium','Redox Reactions','Solutions','Electrochemistry','Chemical Kinetics','Classification of Elements','p-Block Elements','d and f Block Elements','Coordination Compounds','General Organic Chemistry','Hydrocarbons','Haloalkanes and Haloarenes','Alcohols, Phenols and Ethers','Aldehydes, Ketones and Carboxylic Acids','Amines','Biomolecules'],
+  Botany: ['The Living World','Biological Classification','Plant Kingdom','Morphology of Flowering Plants','Anatomy of Flowering Plants','Cell: The Unit of Life','Cell Cycle and Cell Division','Photosynthesis in Higher Plants','Respiration in Plants','Plant Growth and Development','Sexual Reproduction in Flowering Plants','Principles of Inheritance and Variation','Molecular Basis of Inheritance','Microbes in Human Welfare','Ecosystem','Biodiversity and Conservation'],
+  Zoology: ['Animal Kingdom','Structural Organisation in Animals','Biomolecules','Breathing and Exchange of Gases','Body Fluids and Circulation','Excretory Products','Locomotion and Movement','Neural Control and Coordination','Chemical Coordination','Human Reproduction','Reproductive Health','Evolution','Human Health and Disease','Biotechnology: Principles and Processes','Biotechnology and its Applications','Organisms and Populations']
+};
 
-  let settings = JSON.parse(localStorage.getItem(KEYS.settings) || '{}');
-  let students = JSON.parse(localStorage.getItem(KEYS.students) || '[{"student_id":"NEET27-1001","password":"neet2027","name":"Aarav Sharma","target_score":660}]');
-  let questions = JSON.parse(localStorage.getItem(KEYS.questions) || '[]');
-  let scheduled = JSON.parse(localStorage.getItem(KEYS.scheduled) || '[]');
-  let attempts = JSON.parse(localStorage.getItem(KEYS.attempts) || '[]');
-  let supaClient = null;
-  let editingIdx = -1;
+let adminToken = sessionStorage.getItem('nml_admin_token') || '';
+let supa = null, examDateStr = '2027-05-02T14:00:00';
+let students = [], questions = [], scheduled = [], attempts = [];
+let editingId = null, previewValid = [];
+const VALID_SUBS = ['Physics', 'Chemistry', 'Botany', 'Zoology'];
 
-  function toast(msg, type = 'success') {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.className = `fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-semibold ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
-    clearTimeout(window._t);
-    window._t = setTimeout(() => el.classList.add('hidden-toast'), 3200);
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('hidden'); }
+
+function setSyncStatus(state, text) {
+  const badge = document.getElementById('syncBadge');
+  const sState = document.getElementById('settingsCloudState');
+  const color = state === 'ok' ? 'emerald' : state === 'syncing' ? 'sky' : 'rose';
+  badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-${color}-400"></span><span class="text-${color}-300 font-semibold">${esc(text)}</span>`;
+  if (sState) sState.textContent = text;
+}
+
+async function verifyAdminGate() {
+  const pass = document.getElementById('gatePassInput').value.trim();
+  const errEl = document.getElementById('gateError');
+  errEl.classList.add('hidden');
+  if (!pass) { errEl.textContent = 'Please enter the admin passcode.'; errEl.classList.remove('hidden'); return; }
+  try {
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: pass })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Access denied');
+    adminToken = data.token;
+    sessionStorage.setItem('nml_admin_token', adminToken);
+    bootAdminApp();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
   }
+}
 
-  function showSyncing(on) {
-    document.getElementById('autoSyncIndicator').classList.toggle('hidden', !on);
-  }
+function adminLogout() {
+  sessionStorage.removeItem('nml_admin_token');
+  adminToken = '';
+  document.getElementById('adminApp').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+  document.getElementById('gatePassInput').value = '';
+}
 
-  function initSupabase() {
-    if (settings.supabaseUrl && settings.supabaseAnonKey) {
-      try {
-        supaClient = window.supabase.createClient(settings.supabaseUrl.trim(), settings.supabaseAnonKey.trim());
-        document.getElementById('supaStatusBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="text-emerald-300 font-semibold">Auto-Sync Live</span>`;
-      } catch (e) { supaClient = null; }
-    }
-  }
-
-  function switchTab(tab) {
-    document.querySelectorAll('.tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('animate-panel'); });
-    const panel = document.getElementById(`tab-${tab}`);
-    panel.classList.remove('hidden');
-    void panel.offsetWidth; // trigger reflow for smooth animation
-    panel.classList.add('animate-panel');
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
-  }
-
-  function saveLocal() {
-    localStorage.setItem(KEYS.settings, JSON.stringify(settings));
-    localStorage.setItem(KEYS.students, JSON.stringify(students));
-    localStorage.setItem(KEYS.questions, JSON.stringify(questions));
-    localStorage.setItem(KEYS.scheduled, JSON.stringify(scheduled));
-    localStorage.setItem(KEYS.attempts, JSON.stringify(attempts));
-    renderAll();
-  }
-
-  function updateCountdown() {
-    const target = new Date(settings.examDate || '2027-05-02T14:00:00');
-    const days = Math.max(0, Math.floor((target - new Date()) / 86400000));
-    document.getElementById('sideCountdown').textContent = `${days}d`;
-  }
-
-  function saveSettings() {
-    settings.appName = document.getElementById('setAppName').value.trim() || 'Neet Micro Learning';
-    settings.examDate = document.getElementById('setExamDate').value || '2027-05-02T14:00';
-    settings.adminPasscode = document.getElementById('setAdminPass').value.trim();
-    settings.supabaseUrl = document.getElementById('setSupaUrl').value.trim().replace(/\/$/, '');
-    settings.supabaseAnonKey = document.getElementById('setSupaKey').value.trim();
-    saveLocal();
-    initSupabase();
-    updateCountdown();
-    toast('Settings saved! Auto-sync ready.');
-  }
-
-  async function testSupabase() {
-    if (!settings.supabaseUrl || !settings.supabaseAnonKey) return toast('Save Supabase URL & Anon Key first.', 'warn');
-    initSupabase();
-    const { error } = await supaClient.from('neet_students').select('student_id').limit(1);
-    if (error) return toast(`Connection failed: ${error.message}`, 'error');
-    toast('Supabase connected successfully!');
-  }
-
-  async function pushAllLocalToSupabase() {
-    if (!supaClient) return toast('Connect Supabase in Settings first.', 'warn');
-    showSyncing(true);
-    try {
-      for (const s of students) {
-        await supaClient.from('neet_students').upsert({ student_id: s.student_id, password: s.password, name: s.name, target_score: s.target_score || 650 }, { onConflict: 'student_id' });
-      }
-      for (const q of questions) {
-        if (!q.id) {
-          const { data } = await supaClient.from('neet_questions').insert({
-            subject: q.subject, topic: q.topic || 'General', question_type: q.question_type || 'MCQ',
-            question: q.question, options: q.options, correct_index: q.correct_index,
-            explanation: q.explanation || '', hint: q.hint || '', image_url: q.image_url || null, difficulty: q.difficulty || 'Medium'
-          }).select().single();
-          if (data) q.id = data.id;
-        }
-      }
-      saveLocal();
-      toast('All local data pushed to Supabase!');
-    } catch (e) { toast('Push error: ' + e.message, 'error'); }
-    showSyncing(false);
-  }
-
-  async function syncFromSupabase() {
-    if (!supaClient) return toast('Connect Supabase in Settings first.', 'warn');
-    showSyncing(true);
-    try {
-      const [sRes, qRes, tRes, aRes] = await Promise.all([
-        supaClient.from('neet_students').select('*'),
-        supaClient.from('neet_questions').select('*').order('created_at', { ascending: false }),
-        supaClient.from('neet_scheduled_tests').select('*').order('start_time', { ascending: false }),
-        supaClient.from('neet_attempts').select('*').order('submitted_at', { ascending: false })
-      ]);
-      if (sRes.data) students = sRes.data;
-      if (qRes.data) questions = qRes.data;
-      if (tRes.data) scheduled = tRes.data;
-      if (aRes.data) attempts = aRes.data;
-      saveLocal();
-      toast('Synced latest data from Supabase!');
-    } catch (e) { toast('Sync error: ' + e.message, 'error'); }
-    showSyncing(false);
-  }
-
-  // Secure image upload via Vercel /api/upload-image
-  async function handleImageUpload() {
-    const file = document.getElementById('qImageFile').files[0];
-    if (!file) return toast('Select an image file first.', 'warn');
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        showSyncing(true);
-        const res = await fetch('/api/upload-image', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': settings.adminPasscode || '' },
-          body: JSON.stringify({ filename: file.name, contentBase64: reader.result.split(',')[1] })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Upload failed');
-        document.getElementById('qImageUrl').value = data.url;
-        document.getElementById('imgPreview').src = data.url;
-        document.getElementById('imgPreviewWrap').classList.remove('hidden');
-        toast('Image uploaded securely to GitHub!');
-      } catch (err) { toast('Upload failed: ' + err.message, 'error'); }
-      showSyncing(false);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function generateStudentCreds() {
-    document.getElementById('stuId').value = `NML27-${Math.floor(1000 + Math.random() * 9000)}`;
-    document.getElementById('stuPass').value = `neet${Math.floor(1000 + Math.random() * 9000)}`;
-  }
-
-  async function addStudent() {
-    const name = document.getElementById('stuName').value.trim();
-    const student_id = document.getElementById('stuId').value.trim();
-    const password = document.getElementById('stuPass').value.trim();
-    const target_score = parseInt(document.getElementById('stuTarget').value, 10) || 650;
-    if (!name || !student_id || !password) return toast('Fill Name, ID & Password.', 'warn');
-
-    const stu = { student_id, password, name, target_score };
-    students.unshift(stu);
-    saveLocal();
-    if (supaClient) {
-      showSyncing(true);
-      await supaClient.from('neet_students').upsert(stu, { onConflict: 'student_id' });
-      showSyncing(false);
-    }
-    ['stuName', 'stuId', 'stuPass'].forEach(id => document.getElementById(id).value = '');
-    toast(`Added & synced ${student_id}`);
-  }
-
-  async function deleteStudent(sid) {
-    students = students.filter(s => s.student_id !== sid);
-    saveLocal();
-    if (supaClient) {
-      showSyncing(true);
-      await supaClient.from('neet_students').delete().eq('student_id', sid);
-      showSyncing(false);
-    }
-    toast('Student removed');
-  }
-
-  function openAnalytics(sid) {
-    const s = students.find(x => x.student_id === sid);
-    const list = attempts.filter(a => a.student_id === sid);
-    document.getElementById('modStuName').textContent = s ? s.name : sid;
-    document.getElementById('modStuId').textContent = sid;
-    const avg = list.length ? Math.round(list.reduce((acc, a) => acc + (a.accuracy || 0), 0) / list.length) : 0;
-    const best = list.length ? Math.max(...list.map(a => a.raw_score || 0)) : 0;
-    document.getElementById('modStuStats').innerHTML = `
-      <div class="bg-slate-50 p-3 rounded-xl"><p class="text-xs text-slate-500">Attempts</p><p class="text-xl font-bold text-navy">${list.length}</p></div>
-      <div class="bg-emerald-50 p-3 rounded-xl"><p class="text-xs text-emerald-700">Avg Acc</p><p class="text-xl font-bold text-emerald-700">${avg}%</p></div>
-      <div class="bg-indigo-50 p-3 rounded-xl"><p class="text-xs text-indigo-700">Best Score</p><p class="text-xl font-bold text-indigo-700">${best}</p></div>`;
-    document.getElementById('modStuHistory').innerHTML = list.length
-      ? list.map(a => `<div class="p-3 bg-slate-50 rounded-xl flex justify-between text-xs"><span class="font-medium">${a.test_title}</span><span class="font-bold text-emerald-700">${a.raw_score} marks (${a.accuracy}%)</span></div>`).join('')
-      : '<p class="text-xs text-slate-400 text-center py-4">No test attempts yet.</p>';
-    document.getElementById('analyticsModal').classList.remove('hidden');
-  }
-  function closeModal() { document.getElementById('analyticsModal').classList.add('hidden'); }
-
-  async function saveQuestion() {
-    const q = {
-      subject: document.getElementById('qSubject').value,
-      topic: document.getElementById('qTopic').value.trim() || 'General',
-      question_type: document.getElementById('qType').value,
-      difficulty: document.getElementById('qDifficulty').value,
-      question: document.getElementById('qText').value.trim(),
-      options: [0, 1, 2, 3].map(i => document.getElementById(`qOpt${i}`).value.trim()),
-      correct_index: parseInt(document.getElementById('qCorrect').value, 10),
-      explanation: document.getElementById('qExplanation').value.trim(),
-      hint: document.getElementById('qHint').value.trim(),
-      image_url: document.getElementById('qImageUrl').value.trim() || null
-    };
-    if (!q.question || q.options.some(o => !o)) return toast('Enter question & all 4 options.', 'warn');
-
-    showSyncing(true);
-    if (editingIdx >= 0) {
-      const existing = questions[editingIdx];
-      q.id = existing.id;
-      questions[editingIdx] = q;
-      if (supaClient && q.id) await supaClient.from('neet_questions').update(q).eq('id', q.id);
-      toast('Question updated & auto-synced!');
+async function bootAdminApp() {
+  document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('adminApp').classList.remove('hidden');
+  populateChapterDropdown('qSubject', 'qChapter', 'qChapterCustom');
+  populateFilterChapters();
+  try {
+    const res = await fetch('/api/config', { cache: 'no-store' });
+    const cfg = await res.json();
+    examDateStr = cfg.examDate || examDateStr;
+    if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+      supa = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      setSyncStatus('ok', 'Connected');
+      await loadAllFromCloud();
     } else {
-      if (supaClient) {
-        const { data, error } = await supaClient.from('neet_questions').insert(q).select().single();
-        if (error) { showSyncing(false); return toast('Supabase error: ' + error.message, 'error'); }
-        if (data) q.id = data.id;
-      }
-      questions.unshift(q);
-      toast('Question saved & auto-synced!');
+      setSyncStatus('err', 'Offline (No Config)');
+      toast('Supabase URL or Anon Key missing in Vercel Environment Variables.', 'error');
     }
-    showSyncing(false);
-    resetQuestionForm();
-    saveLocal();
+  } catch (e) {
+    setSyncStatus('err', 'Sync failed');
+    toast('Config load failed: ' + e.message, 'error');
   }
-
-  function editQuestion(idx) {
-    const q = questions[idx];
-    editingIdx = idx;
-    document.getElementById('qSubject').value = q.subject;
-    document.getElementById('qTopic').value = q.topic || '';
-    document.getElementById('qType').value = q.question_type || 'MCQ';
-    document.getElementById('qDifficulty').value = q.difficulty || 'Medium';
-    document.getElementById('qText').value = q.question;
-    (q.options || []).forEach((o, i) => document.getElementById(`qOpt${i}`).value = o);
-    document.getElementById('qCorrect').value = q.correct_index;
-    document.getElementById('qExplanation').value = q.explanation || '';
-    document.getElementById('qHint').value = q.hint || '';
-    document.getElementById('qImageUrl').value = q.image_url || '';
-    if (q.image_url) {
-      document.getElementById('imgPreview').src = q.image_url;
-      document.getElementById('imgPreviewWrap').classList.remove('hidden');
-    }
-    document.getElementById('saveQBtn').textContent = 'Update & Auto-Sync Question';
-    document.getElementById('cancelEditBtn').classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function resetQuestionForm() {
-    editingIdx = -1;
-    ['qTopic', 'qText', 'qOpt0', 'qOpt1', 'qOpt2', 'qOpt3', 'qExplanation', 'qHint', 'qImageUrl'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('imgPreviewWrap').classList.add('hidden');
-    document.getElementById('saveQBtn').textContent = 'Save & Auto-Sync Question';
-    document.getElementById('cancelEditBtn').classList.add('hidden');
-  }
-
-  async function deleteQuestion(idx) {
-    const q = questions[idx];
-    questions.splice(idx, 1);
-    saveLocal();
-    if (supaClient && q.id) {
-      showSyncing(true);
-      await supaClient.from('neet_questions').delete().eq('id', q.id);
-      showSyncing(false);
-    }
-    toast('Question deleted');
-  }
-
-  async function importBulkJson() {
-    try {
-      const arr = JSON.parse(document.getElementById('bulkJson').value.trim());
-      if (!Array.isArray(arr)) throw new Error('Must be a JSON array');
-      showSyncing(true);
-      let count = 0;
-      for (const item of arr) {
-        if (!item.question || !Array.isArray(item.options) || item.options.length !== 4) continue;
-        const row = {
-          subject: item.subject || 'Botany', topic: item.topic || 'General', question_type: item.question_type || 'MCQ',
-          question: item.question, options: item.options, correct_index: Number(item.correct_index) || 0,
-          explanation: item.explanation || '', hint: item.hint || '', image_url: item.image_url || null, difficulty: item.difficulty || 'Medium'
-        };
-        if (supaClient) {
-          const { data } = await supaClient.from('neet_questions').insert(row).select().single();
-          if (data) row.id = data.id;
-        }
-        questions.unshift(row);
-        count++;
-      }
-      saveLocal();
-      showSyncing(false);
-      document.getElementById('bulkJson').value = '';
-      toast(`Imported & synced ${count} questions!`);
-    } catch (e) { toast('Invalid JSON: ' + e.message, 'error'); }
-  }
-
-  function exportJson() {
-    const blob = new Blob([JSON.stringify(questions, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'neet-micro-learning-bank.json';
-    a.click();
-  }
-
-  async function addScheduledTest() {
-    const title = document.getElementById('tTitle').value.trim();
-    const start_time = document.getElementById('tStart').value;
-    const duration_minutes = parseInt(document.getElementById('tDuration').value, 10) || 180;
-    if (!title || !start_time) return toast('Enter title & start time.', 'warn');
-    const test = { title, start_time: new Date(start_time).toISOString(), duration_minutes };
-    if (supaClient) {
-      showSyncing(true);
-      const { data } = await supaClient.from('neet_scheduled_tests').insert(test).select().single();
-      if (data) test.id = data.id;
-      showSyncing(false);
-    }
-    scheduled.unshift(test);
-    document.getElementById('tTitle').value = '';
-    saveLocal();
-    toast('Test scheduled & synced!');
-  }
-
-  function renderQuestions() {
-    const qStr = (document.getElementById('qSearch').value || '').toLowerCase();
-    const subF = document.getElementById('qFilterSub').value;
-    const filtered = questions.map((q, i) => ({ q, i })).filter(({ q }) =>
-      (subF === 'All' || q.subject === subF) &&
-      (`${q.question} ${q.topic}`.toLowerCase().includes(qStr))
-    );
-    document.getElementById('questionsTableBody').innerHTML = filtered.map(({ q, i }) => `<tr class="hover:bg-slate-50/80 transition">
-      <td class="p-4"><span class="font-semibold text-navy block">${q.subject}</span><span class="text-xs text-slate-400">${q.topic || 'General'}</span></td>
-      <td class="p-4 max-w-md"><p class="line-clamp-2">${q.question}</p></td>
-      <td class="p-4">${q.image_url ? `<a href="${q.image_url}" target="_blank" class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">Image ↗</a>` : '<span class="text-xs text-slate-300">—</span>'}</td>
-      <td class="p-4 text-right whitespace-nowrap">
-        <button onclick="editQuestion(${i})" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-medium mr-1">Edit</button>
-        <button onclick="deleteQuestion(${i})" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">Delete</button>
-      </td>
-    </tr>`).join('');
-  }
-
-  function renderAll() {
-    document.getElementById('statStudents').textContent = students.length;
-    document.getElementById('statQuestions').textContent = questions.length;
-    document.getElementById('statTests').textContent = scheduled.length;
-    document.getElementById('statAttempts').textContent = attempts.length;
-
-    const totalQ = Math.max(1, questions.length);
-    document.getElementById('subjectBars').innerHTML = ['Physics', 'Chemistry', 'Botany', 'Zoology'].map(sub => {
-      const c = questions.filter(q => q.subject === sub).length;
-      const pct = Math.round((c / totalQ) * 100);
-      return `<div>
-        <div class="flex justify-between text-xs font-semibold mb-1"><span class="text-navy">${sub}</span><span class="text-slate-500">${c} Qs (${pct}%)</span></div>
-        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="progress-bar h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div>
-      </div>`;
-    }).join('');
-
-    document.getElementById('studentsTableBody').innerHTML = students.map(s => {
-      const list = attempts.filter(a => a.student_id === s.student_id);
-      const avg = list.length ? Math.round(list.reduce((a, b) => a + (b.accuracy || 0), 0) / list.length) : 0;
-      return `<tr class="hover:bg-slate-50/80 transition">
-        <td class="p-4 font-mono font-bold text-navy">${s.student_id}</td>
-        <td class="p-4 font-medium">${s.name}</td>
-        <td class="p-4 font-mono text-slate-500">${s.password}</td>
-        <td class="p-4">${list.length}</td>
-        <td class="p-4"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${avg >= 70 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${avg}%</span></td>
-        <td class="p-4 text-right whitespace-nowrap">
-          <button onclick="openAnalytics('${s.student_id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold mr-1 hover:bg-indigo-100">Analytics</button>
-          <button onclick="navigator.clipboard.writeText('Portal: https://neet-mcq-liard.vercel.app/\\nID: ${s.student_id}\\nPass: ${s.password}');toast('Credentials copied!')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 mr-1">Copy</button>
-          <button onclick="deleteStudent('${s.student_id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
-        </td>
-      </tr>`;
-    }).join('');
-
-    renderQuestions();
-
-    document.getElementById('testsList').innerHTML = scheduled.map(t => `
-      <div class="card-smooth p-4 flex justify-between items-center">
-        <div>
-          <p class="font-bold text-navy">${t.title}</p>
-          <p class="text-xs text-slate-500">${new Date(t.start_time).toLocaleString()} • ${t.duration_minutes} mins</p>
-        </div>
-        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Scheduled</span>
-      </div>`).join('');
-  }
-
-  document.getElementById('setAppName').value = settings.appName || 'Neet Micro Learning';
-  document.getElementById('setExamDate').value = settings.examDate || '2027-05-02T14:00';
-  document.getElementById('setAdminPass').value = settings.adminPasscode || '';
-  document.getElementById('setSupaUrl').value = settings.supabaseUrl || '';
-  document.getElementById('setSupaKey').value = settings.supabaseAnonKey || '';
-
-  initSupabase();
   updateCountdown();
-  renderAll();
-  setInterval(updateCountdown, 60000);
+}
+
+async function fetchAllRows(table) {
+  let all = [], from = 0, step = 1000;
+  while (true) {
+    const { data, error } = await supa.from(table).select('*').range(from, from + step - 1);
+    if (error) throw error;
+    if (!data || !data.length) break;
+    all = all.concat(data);
+    if (data.length < step) break;
+    from += step;
+  }
+  return all;
+}
+
+async function loadAllFromCloud() {
+  if (!supa) return;
+  setSyncStatus('syncing', 'Syncing...');
+  try {
+    const [s, q, t, a] = await Promise.all([
+      fetchAllRows('neet_students'),
+      fetchAllRows('neet_questions'),
+      fetchAllRows('neet_scheduled_tests'),
+      fetchAllRows('neet_attempts')
+    ]);
+    students = s; questions = q; scheduled = t; attempts = a;
+    setSyncStatus('ok', `Connected (${questions.length} Qs)`);
+    renderAll();
+  } catch (e) {
+    setSyncStatus('err', 'Sync failed');
+    toast('Cloud load failed: ' + e.message, 'error');
+  }
+}
+
+function updateCountdown() {
+  const d = Math.max(0, Math.floor((new Date(examDateStr) - new Date()) / 86400000));
+  document.getElementById('sideCountdown').textContent = `${d}d`;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById(`tab-${tab}`).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  if (window.innerWidth < 768) document.getElementById('sidebar').classList.add('hidden');
+}
+
+function populateChapterDropdown(subId, chapId, customId) {
+  const sub = document.getElementById(subId).value;
+  const sel = document.getElementById(chapId);
+  sel.innerHTML = (CHAPTERS[sub] || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="__other__">Other (type your own)</option>';
+  toggleCustomChapter(chapId, customId);
+  updateLivePreview();
+}
+
+function toggleCustomChapter(chapId, customId) {
+  const isOther = document.getElementById(chapId).value === '__other__';
+  document.getElementById(customId).classList.toggle('hidden', !isOther);
+}
+
+function populateFilterChapters() {
+  const sub = document.getElementById('fSubject').value;
+  const set = new Set();
+  questions.filter(q => sub === 'All' || q.subject === sub).forEach(q => { if (q.topic) set.add(q.topic); });
+  const sel = document.getElementById('fChapter');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="All">All Chapters</option>' + Array.from(set).sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function updateLivePreview() {
+  const q = document.getElementById('qText').value || 'Start typing to preview...';
+  const img = document.getElementById('qImageUrl').value.trim();
+  document.getElementById('pvSub').textContent = document.getElementById('qSubject').value;
+  document.getElementById('pvType').textContent = document.getElementById('qType').value;
+  document.getElementById('pvDiff').textContent = document.getElementById('qDifficulty').value;
+  document.getElementById('pvQuestion').textContent = q;
+  const pvImg = document.getElementById('pvImg');
+  if (img) { pvImg.src = img; pvImg.classList.remove('hidden'); } else pvImg.classList.add('hidden');
+  document.getElementById('pvOptions').innerHTML = [0,1,2,3].map(i => {
+    const val = document.getElementById(`qOpt${i}`).value || `Option ${String.fromCharCode(65+i)}`;
+    return `<div class="px-3 py-2 rounded-lg border border-slate-200"><strong class="mr-2 text-emerald-700">${String.fromCharCode(65+i)}.</strong>${esc(val)}</div>`;
+  }).join('');
+  if (window.renderMathInElement) {
+    renderMathInElement(document.getElementById('pvContainer'), {
+      delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+      throwOnError: false
+    });
+  }
+}
+
+function autoGenStudent() {
+  document.getElementById('stuId').value = `NML27-${Math.floor(1000 + Math.random() * 9000)}`;
+  document.getElementById('stuPass').value = `Neet@${Math.floor(1000 + Math.random() * 9000)}`;
+}
+
+async function createStudent() {
+  if (!supa) return toast('Database not connected.', 'error');
+  const name = document.getElementById('stuName').value.trim();
+  const email = document.getElementById('stuEmail').value.trim() || null;
+  const student_id = document.getElementById('stuId').value.trim() || `NML27-${Math.floor(1000 + Math.random() * 9000)}`;
+  const rawPass = document.getElementById('stuPass').value.trim();
+  if (!name || !rawPass) return toast('Name and Password are required.', 'warn');
+  const hashed = await sha256(rawPass);
+  setSyncStatus('syncing', 'Saving student...');
+  const { error } = await supa.from('neet_students').insert({ student_id, name, email, password: hashed });
+  if (error) { setSyncStatus('ok', 'Connected'); return toast('Error: ' + error.message, 'error'); }
+  const banner = document.getElementById('createdBanner');
+  banner.innerHTML = `<strong>Student Created!</strong> Share these login details now (password will not be shown again): <span class="font-mono font-bold">ID: ${esc(student_id)}</span> | <span class="font-mono font-bold">Temp Password: ${esc(rawPass)}</span>`;
+  banner.classList.remove('hidden');
+  ['stuName','stuEmail','stuId','stuPass'].forEach(id => document.getElementById(id).value = '');
+  await loadAllFromCloud();
+  toast(`Student ${student_id} created.`);
+}
+
+async function resetStudentPassword(sid) {
+  const newPass = prompt(`Enter new temporary password for ${sid}:`);
+  if (!newPass) return;
+  const hashed = await sha256(newPass);
+  const { error } = await supa.from('neet_students').update({ password: hashed }).eq('student_id', sid);
+  if (error) return toast('Reset failed: ' + error.message, 'error');
+  toast(`Password reset for ${sid}. Share the new password now.`);
+}
+
+async function deleteStudent(sid) {
+  if (!confirm(`Delete student ${sid}?`)) return;
+  const { error } = await supa.from('neet_students').delete().eq('student_id', sid);
+  if (error) return toast('Delete failed: ' + error.message, 'error');
+  await loadAllFromCloud();
+  toast('Student deleted.');
+}
+
+function exportStudentsCsv() {
+  const rows = [['Student ID','Name','Email','Batch','Attempts']].concat(
+    students.map(s => [s.student_id, s.name, s.email || '', s.batch || 'NEET 2027', attempts.filter(a => a.student_id === s.student_id).length])
+  );
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'neet-students-no-passwords.csv';
+  a.click();
+}
+
+async function uploadImage() {
+  const file = document.getElementById('qImageFile').files[0];
+  if (!file) return toast('Select an image file first.', 'warn');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const res = await fetch('/api/upload-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ filename: file.name, contentBase64: reader.result.split(',')[1] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      document.getElementById('qImageUrl').value = data.url;
+      updateLivePreview();
+      toast('Image uploaded to GitHub!');
+    } catch (e) { toast('Upload error: ' + e.message, 'error'); }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveQuestion() {
+  if (!supa) return toast('Database not connected.', 'error');
+  const chapSel = document.getElementById('qChapter').value;
+  const topic = chapSel === '__other__' ? document.getElementById('qChapterCustom').value.trim() : chapSel;
+  const payload = {
+    subject: document.getElementById('qSubject').value,
+    topic: topic || 'General',
+    difficulty: document.getElementById('qDifficulty').value,
+    q_type: document.getElementById('qType').value,
+    class_level: document.getElementById('qClassLevel').value || null,
+    pyq_year: document.getElementById('qPyqYear').value.trim() || null,
+    question: document.getElementById('qText').value.trim(),
+    options: [0,1,2,3].map(i => document.getElementById(`qOpt${i}`).value.trim()),
+    correct_index: parseInt(document.getElementById('qCorrect').value, 10),
+    explanation: document.getElementById('qExplanation').value.trim(),
+    image_url: document.getElementById('qImageUrl').value.trim() || null
+  };
+  if (!payload.question || !payload.explanation || payload.options.some(o => !o)) {
+    return toast('Question, explanation, and all 4 options are required.', 'warn');
+  }
+  const wasEdit = Boolean(editingId);
+  setSyncStatus('syncing', 'Saving...');
+  let err;
+  if (wasEdit) ({ error: err } = await supa.from('neet_questions').update(payload).eq('id', editingId));
+  else ({ error: err } = await supa.from('neet_questions').insert(payload));
+  if (err) { setSyncStatus('err', 'Save failed'); return toast(err.message, 'error'); }
+  resetQForm();
+  await loadAllFromCloud();
+  toast(wasEdit ? 'Question updated in cloud!' : 'Question added to cloud!');
+}
+
+function editQuestion(id) {
+  const q = questions.find(x => x.id === id);
+  if (!q) return;
+  editingId = id;
+  document.getElementById('qSubject').value = q.subject;
+  populateChapterDropdown('qSubject', 'qChapter', 'qChapterCustom');
+  const sel = document.getElementById('qChapter');
+  if ([...sel.options].some(o => o.value === q.topic)) { sel.value = q.topic; toggleCustomChapter('qChapter','qChapterCustom'); }
+  else { sel.value = '__other__'; toggleCustomChapter('qChapter','qChapterCustom'); document.getElementById('qChapterCustom').value = q.topic || ''; }
+  document.getElementById('qDifficulty').value = q.difficulty || 'Medium';
+  document.getElementById('qType').value = q.q_type || 'Single Correct';
+  document.getElementById('qClassLevel').value = q.class_level || '';
+  document.getElementById('qPyqYear').value = q.pyq_year || '';
+  document.getElementById('qText').value = q.question;
+  (q.options || []).forEach((o, i) => document.getElementById(`qOpt${i}`).value = o);
+  document.getElementById('qCorrect').value = q.correct_index;
+  document.getElementById('qExplanation').value = q.explanation || '';
+  document.getElementById('qImageUrl').value = q.image_url || '';
+  document.getElementById('saveQBtn').textContent = 'Update Question in Cloud';
+  document.getElementById('cancelEditBtn').classList.remove('hidden');
+  updateLivePreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetQForm() {
+  editingId = null;
+  ['qText','qOpt0','qOpt1','qOpt2','qOpt3','qExplanation','qImageUrl','qPyqYear','qChapterCustom'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('qClassLevel').value = '';
+  document.getElementById('saveQBtn').textContent = 'Save Question to Cloud';
+  document.getElementById('cancelEditBtn').classList.add('hidden');
+  updateLivePreview();
+}
+
+async function deleteQuestion(id) {
+  if (!confirm('Delete this question?')) return;
+  const { error } = await supa.from('neet_questions').delete().eq('id', id);
+  if (error) return toast('Delete failed: ' + error.message, 'error');
+  await loadAllFromCloud();
+  toast('Question deleted.');
+}
+
+function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+function validateAndPreview() {
+  previewValid = [];
+  const raw = document.getElementById('bulkJson').value.trim();
+  const pvPanel = document.getElementById('previewPanel');
+  const pvMsgs = document.getElementById('pvMessages');
+  document.getElementById('importResultPanel').classList.add('hidden');
+
+  let arr;
+  try {
+    arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) throw new Error('JSON must be an array [ ... ]');
+  } catch (e) {
+    toast('Invalid JSON: ' + e.message, 'error');
+    return;
+  }
+
+  const existingKeys = new Set(questions.map(q => `${q.subject}|${norm(q.question)}`));
+  const seenInPaste = new Set();
+  let dupCount = 0, errCount = 0;
+  const logs = [];
+
+  arr.forEach((item, idx) => {
+    const n = idx + 1;
+    const errs = [];
+    const warns = [];
+    if (!VALID_SUBS.includes(item.subject)) errs.push(`Invalid subject "${esc(item.subject)}"`);
+    if (!item.topic || !String(item.topic).trim()) errs.push('Missing topic');
+    if (!item.question || !String(item.question).trim()) errs.push('Missing question');
+    if (!item.explanation || !String(item.explanation).trim()) errs.push('Missing explanation');
+    if (!Array.isArray(item.options) || item.options.length !== 4 || item.options.some(o => !String(o ?? '').trim())) {
+      errs.push('Must have exactly 4 non-empty options');
+    } else {
+      item.options.forEach((o, oi) => {
+        const lower = String(o).toLowerCase();
+        if (lower.includes('all of the above') || lower.includes('none of the above')) errs.push(`Option ${String.fromCharCode(65+oi)} rejected ("All/None of the above")`);
+        if (/^\d+\.\s/.test(String(o).trim())) warns.push(`Option ${String.fromCharCode(65+oi)} starts with number+dot`);
+      });
+    }
+    if (![0,1,2,3].includes(Number(item.correct_index))) errs.push('correct_index must be 0-3');
+    if (VALID_SUBS.includes(item.subject) && item.topic && !(CHAPTERS[item.subject] || []).includes(item.topic)) {
+      warns.push(`Topic "${esc(item.topic)}" not in standard NCERT list`);
+    }
+
+    if (errs.length) {
+      errCount++;
+      logs.push(`<div class="p-2 rounded bg-rose-50 text-rose-800 border border-rose-200"><strong>Q${n} Error:</strong> ${errs.join('; ')}</div>`);
+      return;
+    }
+
+    const key = `${item.subject}|${norm(item.question)}`;
+    if (existingKeys.has(key) || seenInPaste.has(key)) {
+      dupCount++;
+      logs.push(`<div class="p-2 rounded bg-amber-50 text-amber-800 border border-amber-200"><strong>Q${n} Duplicate:</strong> Skipped ("${esc(String(item.question).slice(0,55))}...")</div>`);
+      return;
+    }
+    seenInPaste.add(key);
+
+    if (warns.length) logs.push(`<div class="p-2 rounded bg-sky-50 text-sky-800 border border-sky-200"><strong>Q${n} Warning:</strong> ${warns.join('; ')}</div>`);
+
+    previewValid.push({
+      subject: item.subject,
+      topic: String(item.topic).trim(),
+      question: String(item.question).trim(),
+      options: item.options.map(o => String(o).trim()),
+      correct_index: Number(item.correct_index),
+      explanation: String(item.explanation).trim(),
+      difficulty: item.difficulty || 'Medium',
+      q_type: item.q_type || 'Single Correct',
+      image_url: item.image_url || null,
+      class_level: item.class_level ? String(item.class_level) : null,
+      pyq_year: item.pyq_year ? String(item.pyq_year) : null,
+      ncert_chapter: item.ncert_chapter || null
+    });
+  });
+
+  document.getElementById('pvValidCount').textContent = `Valid: ${previewValid.length}`;
+  document.getElementById('pvDupCount').textContent = `Duplicates: ${dupCount}`;
+  document.getElementById('pvErrCount').textContent = `Errors: ${errCount}`;
+  pvMsgs.innerHTML = logs.length ? logs.join('') : '<p class="text-emerald-700 font-semibold">All questions are valid and ready to import!</p>';
+  pvPanel.classList.remove('hidden');
+  document.getElementById('confirmImportBtn').disabled = previewValid.length === 0;
+}
+
+async function confirmImport() {
+  if (!previewValid.length || !supa) return;
+  const btn = document.getElementById('confirmImportBtn');
+  btn.disabled = true;
+  setSyncStatus('syncing', 'Importing to cloud...');
+  let inserted = 0, failed = 0;
+  const chunk = 50;
+  for (let i = 0; i < previewValid.length; i += chunk) {
+    const slice = previewValid.slice(i, i + chunk);
+    const { data, error } = await supa.from('neet_questions').insert(slice).select();
+    if (error) failed += slice.length;
+    else inserted += (data ? data.length : slice.length);
+  }
+  await loadAllFromCloud();
+  const resEl = document.getElementById('importResultPanel');
+  const breakdown = VALID_SUBS.map(s => `${s}: ${questions.filter(q => q.subject === s).length}`).join(' • ');
+  resEl.innerHTML = `<strong>Synced to Supabase!</strong> Inserted: <strong>${inserted}</strong> | Failed: <strong>${failed}</strong> | New Total: <strong>${questions.length}</strong><br/><span class="text-xs">${breakdown}</span>`;
+  resEl.classList.remove('hidden');
+  document.getElementById('bulkJson').value = '';
+  previewValid = [];
+  toast(`Imported ${inserted} questions to cloud!`);
+}
+
+function exportBankJson() {
+  const clean = questions.map(q => ({
+    subject: q.subject, topic: q.topic, question: q.question, options: q.options,
+    correct_index: q.correct_index, explanation: q.explanation || '',
+    difficulty: q.difficulty || 'Medium', q_type: q.q_type || 'Single Correct',
+    image_url: q.image_url || '', class_level: q.class_level || '',
+    pyq_year: q.pyq_year || '', ncert_chapter: q.ncert_chapter || ''
+  }));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' }));
+  a.download = 'neet-micro-learning-full-bank.json';
+  a.click();
+}
+
+async function addScheduledTest() {
+  const title = document.getElementById('tTitle').value.trim();
+  const start_time = document.getElementById('tStart').value;
+  const duration_minutes = parseInt(document.getElementById('tDuration').value, 10) || 180;
+  if (!title || !start_time) return toast('Title and start time required.', 'warn');
+  const { error } = await supa.from('neet_scheduled_tests').insert({ title, start_time: new Date(start_time).toISOString(), duration_minutes });
+  if (error) return toast('Schedule failed: ' + error.message, 'error');
+  document.getElementById('tTitle').value = '';
+  await loadAllFromCloud();
+  toast('Test scheduled!');
+}
+
+function renderQuestions() {
+  const s = (document.getElementById('fSearch').value || '').toLowerCase();
+  const sub = document.getElementById('fSubject').value;
+  const chap = document.getElementById('fChapter').value;
+  const diff = document.getElementById('fDifficulty').value;
+  const qtype = document.getElementById('fType').value;
+
+  const list = questions.filter(q =>
+    (sub === 'All' || q.subject === sub) &&
+    (chap === 'All' || q.topic === chap) &&
+    (diff === 'All' || q.difficulty === diff) &&
+    (qtype === 'All' || (q.q_type || 'Single Correct') === qtype) &&
+    (`${q.question} ${q.topic}`.toLowerCase().includes(s))
+  );
+  document.getElementById('questionsTableBody').innerHTML = list.map(q => `<tr class="hover:bg-slate-50">
+    <td class="p-3.5"><span class="font-bold text-navy block">${esc(q.subject)}</span><span class="text-xs text-slate-400">${esc(q.topic || '')}</span></td>
+    <td class="p-3.5 max-w-md"><p class="line-clamp-2">${esc(q.question)}</p></td>
+    <td class="p-3.5 text-xs"><span class="block font-semibold">${esc(q.q_type || 'Single Correct')}</span><span class="text-slate-400">${esc(q.difficulty || 'Medium')}</span></td>
+    <td class="p-3.5">${q.image_url ? '<span class="text-emerald-600 font-bold text-xs">Yes</span>' : '<span class="text-slate-300 text-xs">—</span>'}</td>
+    <td class="p-3.5 text-right whitespace-nowrap">
+      <button onclick="editQuestion('${esc(q.id)}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-semibold mr-1">Edit</button>
+      <button onclick="deleteQuestion('${esc(q.id)}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">Del</button>
+    </td>
+  </tr>`).join('');
+}
+
+function renderAll() {
+  document.getElementById('statStudents').textContent = students.length;
+  document.getElementById('statQuestions').textContent = questions.length;
+  document.getElementById('statTests').textContent = scheduled.length;
+  document.getElementById('statAttempts').textContent = attempts.length;
+
+  const total = Math.max(1, questions.length);
+  document.getElementById('subjectBars').innerHTML = VALID_SUBS.map(sub => {
+    const c = questions.filter(q => q.subject === sub).length;
+    const p = Math.round((c / total) * 100);
+    return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span class="text-navy">${sub}</span><span>${c} Qs (${p}%)</span></div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="progress-bar h-full bg-emerald-500 rounded-full" style="width:${p}%"></div></div></div>`;
+  }).join('');
+
+  document.getElementById('studentsTableBody').innerHTML = students.map(s => `<tr>
+    <td class="p-3.5 font-mono font-bold text-navy">${esc(s.student_id)}</td>
+    <td class="p-3.5">${esc(s.name)}</td>
+    <td class="p-3.5 text-xs text-slate-500">${esc(s.email || '—')}</td>
+    <td class="p-3.5 font-mono text-slate-400">••••••</td>
+    <td class="p-3.5">${attempts.filter(a => a.student_id === s.student_id).length}</td>
+    <td class="p-3.5 text-right whitespace-nowrap">
+      <button onclick="resetStudentPassword('${esc(s.student_id)}')" class="px-2.5 py-1 rounded bg-amber-50 text-amber-700 text-xs font-semibold mr-1">Reset Password</button>
+      <button onclick="deleteStudent('${esc(s.student_id)}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-600 text-xs font-semibold">Del</button>
+    </td>
+  </tr>`).join('');
+
+  populateFilterChapters();
+  renderQuestions();
+
+  document.getElementById('testsList').innerHTML = scheduled.map(t => `
+    <div class="card-smooth p-4 flex justify-between items-center">
+      <div><p class="font-bold text-navy">${esc(t.title)}</p><p class="text-xs text-slate-500">${new Date(t.start_time).toLocaleString()} • ${t.duration_minutes} mins</p></div>
+      <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Scheduled</span>
+    </div>`).join('');
+}
+
+if (adminToken) bootAdminApp();
 </script>
 </body>
 </html>
