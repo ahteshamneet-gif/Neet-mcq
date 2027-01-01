@@ -1,1695 +1,533 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neet Micro Learning — Admin Panel</title>
-  <!-- Tailwind CSS -->
+  <title>Neet Micro Learning — Admin Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Inter"', 'system-ui', 'sans-serif'],
-            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            navy: {
-              DEFAULT: '#0F2942',
-              light: '#1B3F62',
-              dark: '#091A2B',
-            },
-            slatebg: '#F8FAFC',
-          }
-        }
-      }
-    }
-  </script>
-
   <style>
-    body {
-      background-color: #F8FAFC;
-      color: #0F2942;
-      font-family: 'Inter', system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    h1, h2, h3, h4, .font-display {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    }
-    .fade-in { animation: fadeIn 0.2s ease-out; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F1F5F9; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #0F172A; }
+    .bg-navy { background-color: #0F2942; }
+    .text-navy { color: #0F2942; }
+    .border-navy { border-color: #0F2942; }
+    .tab-active { background: #1E3A5F; color: #FFFFFF; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col lg:flex-row">
+<body class="min-h-screen flex flex-col md:flex-row">
 
-  <!-- MOBILE HEADER -->
-  <div class="lg:hidden sticky top-0 z-40 bg-navy text-white px-4 h-14 flex items-center justify-between shadow-sm">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center">
-        <i class="fa-solid fa-layer-group text-sm"></i>
-      </div>
-      <div class="leading-tight">
-        <div class="font-display font-bold text-sm">Neet Micro Learning</div>
-        <div class="text-[10px] text-emerald-300 uppercase tracking-wider">Admin Panel</div>
-      </div>
-    </div>
-    <button onclick="admin.toggleSidebar()" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
-      <i class="fa-solid fa-bars text-sm"></i>
-    </button>
-  </div>
-
-  <!-- SIDEBAR OVERLAY (MOBILE) -->
-  <div id="sidebar-overlay" class="fixed inset-0 z-40 bg-slate-900/50 hidden lg:hidden" onclick="admin.toggleSidebar(false)"></div>
-
-  <!-- SIDEBAR -->
-  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-navy text-white flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-navy-dark">
-    <div class="p-5 border-b border-white/10 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow shrink-0">
-        <i class="fa-solid fa-layer-group text-lg"></i>
-      </div>
-      <div class="leading-tight min-w-0">
-        <div id="brand-name-display" class="font-display font-bold text-sm truncate">Neet Micro Learning</div>
-        <div class="text-[11px] text-emerald-300 font-medium">Admin & Muse Portal</div>
+  <!-- Sidebar -->
+  <aside class="w-full md:w-64 bg-navy text-slate-200 flex flex-col shrink-0">
+    <div class="p-5 border-b border-slate-700/60">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500 text-white font-bold flex items-center justify-center text-lg">N</div>
+        <div>
+          <h1 class="font-bold text-white leading-tight">Neet Micro Learning</h1>
+          <p class="text-xs text-slate-400">Admin & Muse Portal</p>
+        </div>
       </div>
     </div>
-
-    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
-      <button onclick="admin.nav('overview')" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
-        <i class="fa-solid fa-chart-pie w-4 text-center"></i>
-        <span>Overview Dashboard</span>
-      </button>
-      <button onclick="admin.nav('students')" data-tab="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
-        <i class="fa-solid fa-users w-4 text-center"></i>
-        <span>Students & ID Gen</span>
-      </button>
-      <button onclick="admin.nav('questions')" data-tab="questions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
-        <i class="fa-solid fa-book-open w-4 text-center"></i>
-        <span>Question Bank</span>
-      </button>
-      <button onclick="admin.nav('bulk')" data-tab="bulk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
-        <i class="fa-solid fa-file-import w-4 text-center"></i>
-        <span>Bulk Import / Export</span>
-      </button>
-      <button onclick="admin.nav('scheduled')" data-tab="scheduled" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
-        <i class="fa-solid fa-calendar-check w-4 text-center"></i>
-        <span>Scheduled Tests</span>
-      </button>
-      <button onclick="admin.nav('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
-        <i class="fa-solid fa-sliders w-4 text-center"></i>
-        <span>Settings & Cloud</span>
-      </button>
+    <nav class="p-3 space-y-1 flex-1" id="navMenu">
+      <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn tab-active w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Overview Dashboard</button>
+      <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Students & ID Gen</button>
+      <button onclick="switchTab('questions')" data-tab="questions" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Question Bank</button>
+      <button onclick="switchTab('tests')" data-tab="tests" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Scheduled Tests</button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Settings & Cloud</button>
     </nav>
-
-    <div class="p-4 border-t border-white/10 space-y-2.5">
-      <div class="bg-white/10 rounded-xl p-3">
-        <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
-          <span>NEET Countdown</span>
-          <span id="sidebar-days-left" class="font-display font-bold text-emerald-300">--d</span>
-        </div>
-        <div class="flex items-center gap-1.5 text-[11px]">
-          <span id="sb-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="sb-status-text" class="text-slate-200 truncate">Local Mode</span>
-        </div>
+    <div class="p-4 border-t border-slate-700/60 text-xs space-y-2">
+      <div class="flex justify-between">
+        <span class="text-slate-400">NEET Countdown</span>
+        <span class="font-semibold text-emerald-400" id="sideCountdown">--d</span>
       </div>
-      <a href="index.html" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-2 transition">
-        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
-        <span>Open Student Portal</span>
-      </a>
+      <div id="supaStatusBadge" class="flex items-center gap-2 text-amber-300">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Local Mode</span>
+      </div>
+      <a href="index.html" target="_blank" class="block text-center mt-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition">Open Student Portal</a>
     </div>
   </aside>
 
-  <!-- MAIN CONTENT AREA -->
-  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-    <div id="admin-root" class="fade-in"></div>
+  <!-- Main Content -->
+  <main class="flex-1 p-5 md:p-8 overflow-y-auto">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"></div>
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-2xl font-bold text-navy">Overview Dashboard</h2>
+          <p class="text-sm text-slate-500">Live snapshot of Neet Micro Learning portal.</p>
+        </div>
+        <button onclick="syncFromSupabase()" class="px-4 py-2 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90">Refresh Data</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500 uppercase">Total Students</p>
+          <p class="text-3xl font-bold text-navy mt-2" id="statStudents">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500 uppercase">Question Bank</p>
+          <p class="text-3xl font-bold text-emerald-600 mt-2" id="statQuestions">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500 uppercase">Scheduled Tests</p>
+          <p class="text-3xl font-bold text-amber-600 mt-2" id="statTests">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+          <p class="text-xs font-medium text-slate-500 uppercase">Total Attempts</p>
+          <p class="text-3xl font-bold text-indigo-600 mt-2" id="statAttempts">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENTS TAB -->
+    <section id="tab-students" class="tab-panel hidden space-y-6">
+      <h2 class="text-2xl font-bold text-navy">Students & ID Generator</h2>
+      <div class="bg-white p-5 rounded-xl border border-slate-200">
+        <h3 class="font-semibold text-navy mb-4">Add / Generate New Student</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input id="stuName" type="text" placeholder="Student Name" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="stuId" type="text" placeholder="ID (e.g. NML27-1010)" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="stuPass" type="text" placeholder="Password" class="px-3 py-2 border rounded-lg text-sm" />
+          <div class="flex gap-2">
+            <button onclick="generateStudentCreds()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-medium">Auto Gen</button>
+            <button onclick="addStudent()" class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">Add Student</button>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b text-slate-600">
+            <tr>
+              <th class="p-3">Student ID</th>
+              <th class="p-3">Name</th>
+              <th class="p-3">Password</th>
+              <th class="p-3">Attempts</th>
+              <th class="p-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- QUESTIONS TAB -->
+    <section id="tab-questions" class="tab-panel hidden space-y-6">
+      <h2 class="text-2xl font-bold text-navy">Question Bank (Image Support via Vercel API)</h2>
+      <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <select id="qSubject" class="px-3 py-2 border rounded-lg text-sm">
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Botany">Botany</option>
+            <option value="Zoology">Zoology</option>
+          </select>
+          <input id="qTopic" type="text" placeholder="Topic (e.g. Genetics, Optics)" class="px-3 py-2 border rounded-lg text-sm" />
+          <select id="qDifficulty" class="px-3 py-2 border rounded-lg text-sm">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+        <textarea id="qText" rows="3" placeholder="Enter question text..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input id="qOpt0" type="text" placeholder="Option A" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="qOpt1" type="text" placeholder="Option B" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="qOpt2" type="text" placeholder="Option C" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="qOpt3" type="text" placeholder="Option D" class="px-3 py-2 border rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <select id="qCorrect" class="px-3 py-2 border rounded-lg text-sm">
+            <option value="0">Correct: Option A</option>
+            <option value="1">Correct: Option B</option>
+            <option value="2">Correct: Option C</option>
+            <option value="3">Correct: Option D</option>
+          </select>
+          <input id="qExplanation" type="text" placeholder="Explanation (optional)" class="px-3 py-2 border rounded-lg text-sm" />
+        </div>
+        <!-- Secure GitHub Image Upload via Vercel /api/upload-image -->
+        <div class="flex flex-col md:flex-row gap-3 items-center bg-slate-50 p-3 rounded-lg border border-dashed border-slate-300">
+          <input id="qImageFile" type="file" accept="image/*" class="text-sm" />
+          <button type="button" onclick="handleImageUpload()" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-medium hover:opacity-90">Upload Image to GitHub (Secure)</button>
+          <input id="qImageUrl" type="text" placeholder="Uploaded Image URL will appear here" class="flex-1 w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
+        </div>
+        <button onclick="addQuestion()" class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">Save Question</button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b text-slate-600">
+            <tr>
+              <th class="p-3">Subject</th>
+              <th class="p-3">Question</th>
+              <th class="p-3">Image</th>
+              <th class="p-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="questionsTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCHEDULED TESTS TAB -->
+    <section id="tab-tests" class="tab-panel hidden space-y-6">
+      <h2 class="text-2xl font-bold text-navy">Scheduled Tests</h2>
+      <div class="bg-white p-5 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input id="tTitle" type="text" placeholder="Test Title (e.g. Grand Mock #1)" class="px-3 py-2 border rounded-lg text-sm" />
+        <input id="tStart" type="datetime-local" class="px-3 py-2 border rounded-lg text-sm" />
+        <input id="tDuration" type="number" value="180" placeholder="Minutes" class="px-3 py-2 border rounded-lg text-sm" />
+        <button onclick="addScheduledTest()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Schedule Test</button>
+      </div>
+      <div id="testsList" class="space-y-3"></div>
+    </section>
+
+    <!-- SETTINGS TAB -->
+    <section id="tab-settings" class="tab-panel hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-2xl font-bold text-navy">Settings & Cloud Connections</h2>
+          <p class="text-sm text-slate-500">GitHub PAT is safely stored in Vercel Environment Variables (`GITHUB_PAT`).</p>
+        </div>
+        <button onclick="saveSettings()" class="px-5 py-2.5 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90">Save All Settings</button>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+        <h3 class="font-semibold text-navy">General & Security</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-500">Portal Name</label>
+            <input id="setAppName" type="text" value="Neet Micro Learning" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-500">NEET 2027 Target Date</label>
+            <input id="setExamDate" type="datetime-local" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-500">Admin Passcode (matches Vercel ADMIN_PASSCODE)</label>
+            <input id="setAdminPass" type="password" placeholder="Enter passcode" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+        <h3 class="font-semibold text-navy">Supabase Database Sync</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-500">Supabase Project URL</label>
+            <input id="setSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-500">Supabase Anon Key</label>
+            <input id="setSupaKey" type="password" placeholder="eyJhbGci..." class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="testSupabase()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-50">Test Connection</button>
+          <button onclick="pushToSupabase()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Push Local Data to Supabase</button>
+          <button onclick="syncFromSupabase()" class="px-4 py-2 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90">Pull from Supabase</button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+<script>
+  // Shared localStorage keys
+  const KEYS = {
+    settings: 'neet27_settings',
+    students: 'neet27_students',
+    questions: 'neet27_questions',
+    scheduled: 'neet27_scheduled',
+    attempts: 'neet27_attempts'
+  };
 
-  <!-- IMAGE LIGHTBOX -->
-  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-slate-900/90 backdrop-blur-sm items-center justify-center p-4" onclick="admin.closeLightbox()">
-    <button class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
-      <i class="fa-solid fa-xmark text-xl"></i>
-    </button>
-    <img id="lightbox-img" src="" alt="Preview" class="max-h-[85vh] max-w-[92vw] rounded-xl bg-white p-2 shadow-2xl object-contain" onclick="event.stopPropagation()" />
-  </div>
+  let settings = JSON.parse(localStorage.getItem(KEYS.settings) || '{}');
+  let students = JSON.parse(localStorage.getItem(KEYS.students) || '[{"student_id":"NEET27-1001","password":"neet2027","name":"Aarav Sharma"}]');
+  let questions = JSON.parse(localStorage.getItem(KEYS.questions) || '[]');
+  let scheduled = JSON.parse(localStorage.getItem(KEYS.scheduled) || '[]');
+  let attempts = JSON.parse(localStorage.getItem(KEYS.attempts) || '[]');
+  let supaClient = null;
 
-  <!-- CONFIRM MODAL -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
-      <h3 id="confirm-title" class="font-display font-bold text-lg text-navy mb-2">Confirm Action</h3>
-      <div id="confirm-body" class="text-sm text-slate-600 mb-6"></div>
-      <div class="flex justify-end gap-2.5">
-        <button onclick="admin.resolveConfirm(false)" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
-        <button onclick="admin.resolveConfirm(true)" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Confirm</button>
-      </div>
-    </div>
-  </div>
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 3200);
+  }
 
-  <!-- STUDENT ANALYTICS MODAL -->
-  <div id="student-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4" onclick="admin.closeStudentModal()">
-    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-slate-200 fade-in" onclick="event.stopPropagation()">
-      <div id="student-modal-content"></div>
-    </div>
-  </div>
-
-  <!-- QUESTION EDITOR MODAL -->
-  <div id="question-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4" onclick="admin.closeQuestionModal()">
-    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-slate-200 fade-in" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-        <div>
-          <h3 id="q-modal-title" class="font-display font-bold text-lg text-navy">Add New Question</h3>
-          <p class="text-xs text-slate-500">Supports diagrams via direct GitHub Upload or image URL.</p>
-        </div>
-        <button onclick="admin.closeQuestionModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <form onsubmit="admin.saveQuestion(event)" class="space-y-4">
-        <input type="hidden" id="q-edit-id" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
-            <select id="q-subject" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none">
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Botany">Botany</option>
-              <option value="Zoology">Zoology</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Question Type</label>
-            <select id="q-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none">
-              <option value="Standard MCQ">Standard MCQ</option>
-              <option value="Assertion-Reason">Assertion-Reason</option>
-              <option value="Statement I/II">Statement I/II</option>
-              <option value="Match-the-Following">Match-the-Following</option>
-              <option value="Image-Based">Image-Based</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Difficulty</label>
-            <select id="q-difficulty" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none">
-              <option value="Easy">Easy</option>
-              <option value="Medium" selected>Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Topic / Chapter</label>
-            <input id="q-topic" type="text" required placeholder="e.g., Current Electricity" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Subtopic (Optional)</label>
-            <input id="q-subtopic" type="text" placeholder="e.g., Wheatstone Bridge" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Question Stem</label>
-          <textarea id="q-text" required rows="3" placeholder="Enter the full question here..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none"></textarea>
-        </div>
-
-        <!-- IMAGE URL + GITHUB DIRECT UPLOAD -->
-        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="text-xs font-semibold text-navy"><i class="fa-regular fa-image text-emerald-600 mr-1"></i>Question Image / Diagram URL</label>
-            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-light text-white text-[11px] font-semibold transition">
-              <i class="fa-brands fa-github"></i>
-              <span id="gh-upload-btn-text">Upload Image to GitHub</span>
-              <input id="gh-file-input" type="file" accept="image/*" class="hidden" onchange="admin.handleGitHubImageUpload(event)" />
-            </label>
-          </div>
-          <input id="q-image-url" type="text" placeholder="https://raw.githubusercontent.com/... or paste image URL" oninput="admin.updateQuestionImagePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:border-navy outline-none" />
-          <div id="q-image-preview-wrap" class="hidden flex items-center gap-3 pt-1">
-            <img id="q-image-preview" src="" alt="Diagram preview" class="h-20 rounded-lg border bg-white object-contain cursor-zoom-in" onclick="admin.openLightbox(this.src)" />
-            <div class="text-[11px] text-slate-500">
-              <div class="font-semibold text-emerald-700">Preview ready</div>
-              <button type="button" onclick="admin.clearQuestionImage()" class="text-rose-600 hover:underline mt-0.5">Remove image</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- OPTIONS A - D -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Option A</label>
-            <input id="q-opt-0" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Option B</label>
-            <input id="q-opt-1" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Option C</label>
-            <input id="q-opt-2" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Option D</label>
-            <input id="q-opt-3" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Correct Answer</label>
-            <select id="q-correct" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none font-semibold">
-              <option value="0">Option A</option>
-              <option value="1">Option B</option>
-              <option value="2">Option C</option>
-              <option value="3">Option D</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Admin-Only Hint / Note</label>
-            <input id="q-hint" type="text" placeholder="Optional internal note for Muse" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Detailed Explanation</label>
-          <textarea id="q-explanation" rows="2" placeholder="Explain why the correct answer is right..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none"></textarea>
-        </div>
-
-        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-          <button type="button" onclick="admin.closeQuestionModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Cancel</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-sm">Save Question</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    // =========================================================================
-    // SHARED LOCALSTORAGE KEYS (Syncs seamlessly with index.html)
-    // =========================================================================
-    const KEYS = {
-      SETTINGS: 'neet27_settings',
-      STUDENTS: 'neet27_students',
-      QUESTIONS: 'neet27_questions',
-      SCHEDULED: 'neet27_scheduled',
-      ATTEMPTS: 'neet27_attempts'
-    };
-
-    const IMG_FALLBACK = 'https://placehold.co/480x220/F1F5F9/0F2942?text=Image+Unavailable';
-
-    // Sample SVG diagrams for instant out-of-the-box preview
-    const SVG_CIRCUIT = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">
-        <rect width="420" height="190" fill="#ffffff" rx="12"/>
-        <text x="210" y="22" font-family="Arial" font-size="13" font-weight="bold" fill="#0F2942" text-anchor="middle">Balanced Wheatstone Bridge Network</text>
-        <line x1="60" y1="95" x2="110" y2="95" stroke="#0F2942" stroke-width="2.5"/>
-        <text x="42" y="100" font-family="Arial" font-size="14" font-weight="bold" fill="#0F2942">A</text>
-        <line x1="110" y1="95" x2="210" y2="42" stroke="#0F2942" stroke-width="2.5"/>
-        <line x1="210" y1="42" x2="310" y2="95" stroke="#0F2942" stroke-width="2.5"/>
-        <line x1="110" y1="95" x2="210" y2="148" stroke="#0F2942" stroke-width="2.5"/>
-        <line x1="210" y1="148" x2="310" y2="95" stroke="#0F2942" stroke-width="2.5"/>
-        <line x1="210" y1="42" x2="210" y2="148" stroke="#059669" stroke-width="2.5" stroke-dasharray="5,3"/>
-        <rect x="192" y="83" width="36" height="22" fill="#ECFDF5" stroke="#059669" rx="4"/>
-        <text x="210" y="99" font-family="Arial" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">10 Ω</text>
-        <rect x="135" y="50" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
-        <text x="153" y="64" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">4 Ω</text>
-        <rect x="249" y="50" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
-        <text x="267" y="64" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">8 Ω</text>
-        <rect x="135" y="120" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
-        <text x="153" y="134" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">2 Ω</text>
-        <rect x="249" y="120" width="36" height="20" fill="#F1F5F9" stroke="#0F2942" rx="4"/>
-        <text x="267" y="134" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">4 Ω</text>
-        <line x1="310" y1="95" x2="360" y2="95" stroke="#0F2942" stroke-width="2.5"/>
-        <text x="372" y="100" font-family="Arial" font-size="14" font-weight="bold" fill="#0F2942">B</text>
-      </svg>
-    `);
-
-    const SVG_NEPHRON = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">
-        <rect width="420" height="190" fill="#ffffff" rx="12"/>
-        <text x="210" y="22" font-family="Arial" font-size="13" font-weight="bold" fill="#0F2942" text-anchor="middle">Schematic Diagram of Nephron Tubule</text>
-        <path d="M 90 65 C 50 65, 50 125, 90 125" fill="none" stroke="#DC2626" stroke-width="4"/>
-        <circle cx="88" cy="95" r="13" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
-        <path d="M 90 65 Q 120 35, 140 75 T 180 75" fill="none" stroke="#0F2942" stroke-width="6" stroke-linecap="round"/>
-        <rect x="125" y="30" width="24" height="20" rx="4" fill="#0F2942"/>
-        <text x="137" y="44" font-family="Arial" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">X</text>
-        <path d="M 180 75 L 180 155 Q 200 180, 220 155 L 220 75" fill="none" stroke="#D97706" stroke-width="5" stroke-linecap="round"/>
-        <path d="M 220 75 Q 250 40, 275 75 T 320 75" fill="none" stroke="#059669" stroke-width="6" stroke-linecap="round"/>
-        <line x1="330" y1="40" x2="330" y2="165" stroke="#1B3F62" stroke-width="10" stroke-linecap="round"/>
-        <line x1="320" y1="75" x2="330" y2="75" stroke="#059669" stroke-width="5"/>
-        <text x="365" y="105" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">Collecting</text>
-        <text x="365" y="119" font-family="Arial" font-size="11" font-weight="bold" fill="#0F2942" text-anchor="middle">Duct</text>
-      </svg>
-    `);
-
-    const DEFAULT_SETTINGS = {
-      portalName: 'Neet Micro Learning',
-      neetDate: '2027-05-02T14:00',
-      adminPasscode: 'muse2027',
-      sbUrl: '',
-      sbKey: '',
-      ghOwner: '',
-      ghRepo: '',
-      ghBranch: 'main',
-      ghFolder: 'neet-images',
-      ghToken: ''
-    };
-
-    const DEFAULT_STUDENTS = [
-      { id: 'NML27-1001', password: 'neet2027', name: 'Aarav Sharma', batch: 'Target 2027 A', phone: '+91 98765 43210', notes: 'Strong in Biology', active: true, streak: 9 },
-      { id: 'NML27-1002', password: 'nml4821', name: 'Priya Verma', batch: 'Target 2027 A', phone: '+91 98111 22334', notes: 'Needs Physics numerical practice', active: true, streak: 5 }
-    ];
-
-    const DEFAULT_QUESTIONS = [
-      {
-        id: 'q1', subject: 'Physics', topic: 'Current Electricity', subtopic: 'Wheatstone Bridge', type: 'Image-Based', difficulty: 'Medium',
-        text: 'In the balanced Wheatstone bridge network shown in the diagram, what is the equivalent resistance between terminals A and B?',
-        image_url: SVG_CIRCUIT, options: ['4 Ω', '6 Ω', '12 Ω', '10 Ω'], correct: 0,
-        explanation: 'Since P/Q = 4/8 = 1/2 and R/S = 2/4 = 1/2, no current flows through the 10 Ω resistor. Upper = 12 Ω, Lower = 6 Ω. Req = 4 Ω.',
-        hint: 'High-yield NCERT diagram question'
-      },
-      {
-        id: 'q2', subject: 'Chemistry', topic: 'Chemical Bonding', subtopic: 'VSEPR Theory', type: 'Standard MCQ', difficulty: 'Easy',
-        text: 'Which of the following molecules has a trigonal pyramidal geometry according to VSEPR theory?',
-        image_url: '', options: ['BF₃', 'NH₃', 'CH₄', 'CO₂'], correct: 1,
-        explanation: 'NH₃ has 3 bond pairs and 1 lone pair around nitrogen (sp³ hybridised).',
-        hint: ''
-      },
-      {
-        id: 'q3', subject: 'Botany', topic: 'Cell: The Unit of Life', subtopic: 'Endomembrane System', type: 'Standard MCQ', difficulty: 'Easy',
-        text: 'Which organelle is the important site of formation of glycoproteins and glycolipids?',
-        image_url: '', options: ['Smooth ER', 'Golgi apparatus', 'Lysosome', 'Peroxisome'], correct: 1,
-        explanation: 'Direct NCERT line: Golgi apparatus is the important site of formation of glycoproteins and glycolipids.',
-        hint: 'Verify NCERT page 134'
-      },
-      {
-        id: 'q4', subject: 'Zoology', topic: 'Excretory Products', subtopic: 'Nephron', type: 'Image-Based', difficulty: 'Medium',
-        text: 'Identify the region labelled "X" in the nephron diagram where 70–80% of electrolytes and water are reabsorbed.',
-        image_url: SVG_NEPHRON, options: ['Distal Convoluted Tubule (DCT)', 'Proximal Convoluted Tubule (PCT)', 'Loop of Henle', 'Collecting Duct'], correct: 1,
-        explanation: 'Region X immediately following Bowman’s capsule is the Proximal Convoluted Tubule (PCT).',
-        hint: ''
+  function initSupabase() {
+    if (settings.supabaseUrl && settings.supabaseAnonKey) {
+      try {
+        supaClient = window.supabase.createClient(settings.supabaseUrl.trim(), settings.supabaseAnonKey.trim());
+        document.getElementById('supaStatusBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="text-emerald-300">Supabase Connected</span>`;
+      } catch (e) {
+        supaClient = null;
       }
-    ];
+    }
+  }
 
-    const DEFAULT_SCHEDULED = [
-      { id: 'st1', title: 'Sunday Major Mock #01 (Full Syllabus)', date: '2027-01-03', start_time: '14:00', duration: 200, q_count: 180, subjects: ['Physics', 'Chemistry', 'Botany', 'Zoology'], status: 'Upcoming', active: true },
-      { id: 'st2', title: 'NCERT Biology Rapid Drill', date: '2027-01-06', start_time: '18:00', duration: 45, q_count: 45, subjects: ['Botany', 'Zoology'], status: 'Live', active: true }
-    ];
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('tab-active');
+  }
 
-    const DEFAULT_ATTEMPTS = [
-      {
-        id: 'att_demo1', student_id: 'NML27-1001', test_title: 'NCERT Biology Rapid Drill', date: '28 Dec 2026',
-        total_q: 4, correct: 3, incorrect: 1, unattempted: 0, raw_score: 11, max_score: 16, scaled_score: 495, percentage: 69, accuracy: 75,
-        time_taken_sec: 145,
-        subj_stats: {
-          Physics: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 },
-          Chemistry: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 },
-          Botany: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 },
-          Zoology: { total: 1, correct: 0, incorrect: 1, score: -1, maxScore: 4 }
-        }
-      },
-      {
-        id: 'att_demo2', student_id: 'NML27-1002', test_title: 'Sunday Major Mock #01', date: '29 Dec 2026',
-        total_q: 4, correct: 4, incorrect: 0, unattempted: 0, raw_score: 16, max_score: 16, scaled_score: 720, percentage: 100, accuracy: 100,
-        time_taken_sec: 110,
-        subj_stats: {
-          Physics: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 },
-          Chemistry: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 },
-          Botany: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 },
-          Zoology: { total: 1, correct: 1, incorrect: 0, score: 4, maxScore: 4 }
+  function saveLocal() {
+    localStorage.setItem(KEYS.settings, JSON.stringify(settings));
+    localStorage.setItem(KEYS.students, JSON.stringify(students));
+    localStorage.setItem(KEYS.questions, JSON.stringify(questions));
+    localStorage.setItem(KEYS.scheduled, JSON.stringify(scheduled));
+    localStorage.setItem(KEYS.attempts, JSON.stringify(attempts));
+    renderAll();
+  }
+
+  function updateCountdown() {
+    const target = new Date(settings.examDate || '2027-05-02T14:00:00');
+    const days = Math.max(0, Math.floor((target - new Date()) / (1000 * 60 * 60 * 24)));
+    document.getElementById('sideCountdown').textContent = `${days}d`;
+  }
+
+  function saveSettings() {
+    settings.appName = document.getElementById('setAppName').value.trim() || 'Neet Micro Learning';
+    settings.examDate = document.getElementById('setExamDate').value || '2027-05-02T14:00';
+    settings.adminPasscode = document.getElementById('setAdminPass').value.trim();
+    settings.supabaseUrl = document.getElementById('setSupaUrl').value.trim().replace(/\/$/, '');
+    settings.supabaseAnonKey = document.getElementById('setSupaKey').value.trim();
+    saveLocal();
+    initSupabase();
+    updateCountdown();
+    toast('Settings saved successfully!');
+  }
+
+  async function testSupabase() {
+    if (!settings.supabaseUrl || !settings.supabaseAnonKey) {
+      return toast('Enter Supabase URL & Anon Key and click Save first.', 'warn');
+    }
+    initSupabase();
+    const { error } = await supaClient.from('neet_students').select('student_id').limit(1);
+    if (error) return toast(`Connection failed: ${error.message}`, 'error');
+    toast('Supabase connection verified!');
+  }
+
+  async function pushToSupabase() {
+    if (!supaClient) return toast('Connect Supabase in Settings first.', 'warn');
+    try {
+      for (const s of students) {
+        await supaClient.from('neet_students').upsert({
+          student_id: s.student_id,
+          password: s.password,
+          name: s.name
+        }, { onConflict: 'student_id' });
+      }
+      for (const q of questions) {
+        if (!q._synced) {
+          const { error } = await supaClient.from('neet_questions').insert({
+            subject: q.subject,
+            topic: q.topic || 'General',
+            question: q.question,
+            options: q.options,
+            correct_index: q.correct_index,
+            explanation: q.explanation || '',
+            image_url: q.image_url || null,
+            difficulty: q.difficulty || 'Medium'
+          });
+          if (!error) q._synced = true;
         }
       }
-    ];
+      saveLocal();
+      toast('Local data pushed to Supabase!');
+    } catch (e) {
+      toast('Push failed: ' + e.message, 'error');
+    }
+  }
 
-    const SQL_SCHEMA = `-- Neet Micro Learning: Supabase Schema
--- Run this in your Supabase SQL Editor
+  async function syncFromSupabase() {
+    if (!supaClient) return toast('Connect Supabase in Settings first.', 'warn');
+    try {
+      const [sRes, qRes, tRes, aRes] = await Promise.all([
+        supaClient.from('neet_students').select('*'),
+        supaClient.from('neet_questions').select('*'),
+        supaClient.from('neet_scheduled_tests').select('*'),
+        supaClient.from('neet_attempts').select('*')
+      ]);
+      if (sRes.data) students = sRes.data;
+      if (qRes.data) questions = qRes.data.map(q => ({ ...q, _synced: true }));
+      if (tRes.data) scheduled = tRes.data;
+      if (aRes.data) attempts = aRes.data;
+      saveLocal();
+      toast('Data pulled from Supabase!');
+    } catch (e) {
+      toast('Pull failed: ' + e.message, 'error');
+    }
+  }
 
-create table if not exists nml_students (
-  id text primary key,
-  password text not null,
-  name text not null,
-  batch text,
-  phone text,
-  notes text,
-  active boolean default true,
-  streak int default 1,
-  created_at timestamptz default now()
-);
+  // SECURE Image Upload via Vercel Serverless API (/api/upload-image)
+  async function handleImageUpload() {
+    const fileInput = document.getElementById('qImageFile');
+    const file = fileInput.files[0];
+    if (!file) return toast('Please choose an image file first.', 'warn');
 
-create table if not exists nml_questions (
-  id text primary key,
-  subject text not null,
-  topic text not null,
-  subtopic text,
-  type text default 'Standard MCQ',
-  difficulty text default 'Medium',
-  text text not null,
-  image_url text,
-  options jsonb not null,
-  correct int not null,
-  explanation text,
-  hint text,
-  created_at timestamptz default now()
-);
-
-create table if not exists nml_scheduled_tests (
-  id text primary key,
-  title text not null,
-  date text not null,
-  start_time text default '14:00',
-  duration int default 200,
-  q_count int default 180,
-  subjects jsonb,
-  status text default 'Upcoming',
-  active boolean default true,
-  created_at timestamptz default now()
-);
-
-create table if not exists nml_attempts (
-  id text primary key,
-  student_id text not null,
-  test_title text not null,
-  date text,
-  total_q int,
-  correct int,
-  incorrect int,
-  unattempted int,
-  raw_score int,
-  max_score int,
-  scaled_score int,
-  percentage int,
-  accuracy int,
-  time_taken_sec int,
-  subj_stats jsonb,
-  created_at timestamptz default now()
-);
-`;
-
-    // =========================================================================
-    // ADMIN APPLICATION CONTROLLER
-    // =========================================================================
-    const admin = {
-      tab: 'overview',
-      settings: { ...DEFAULT_SETTINGS },
-      sbClient: null,
-      sbConnected: false,
-
-      students: [],
-      questions: [],
-      scheduled: [],
-      attempts: [],
-
-      studentSearch: '',
-      qSearch: '',
-      qFilterSubj: 'All',
-      qFilterDiff: 'All',
-      selectedQIds: new Set(),
-      importPreviewData: null,
-      confirmCb: null,
-
-      init() {
-        this.loadLocal();
-        this.initSupabase();
-        this.updateSidebarMeta();
-        this.render();
-      },
-
-      loadLocal() {
-        try {
-          const s = localStorage.getItem(KEYS.SETTINGS);
-          if (s) this.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(s) };
-
-          const st = localStorage.getItem(KEYS.STUDENTS);
-          this.students = st ? JSON.parse(st) : [...DEFAULT_STUDENTS];
-          if (!st) localStorage.setItem(KEYS.STUDENTS, JSON.stringify(this.students));
-
-          const qs = localStorage.getItem(KEYS.QUESTIONS);
-          this.questions = qs ? JSON.parse(qs) : [...DEFAULT_QUESTIONS];
-          if (!qs) localStorage.setItem(KEYS.QUESTIONS, JSON.stringify(this.questions));
-
-          const sc = localStorage.getItem(KEYS.SCHEDULED);
-          this.scheduled = sc ? JSON.parse(sc) : [...DEFAULT_SCHEDULED];
-          if (!sc) localStorage.setItem(KEYS.SCHEDULED, JSON.stringify(this.scheduled));
-
-          const at = localStorage.getItem(KEYS.ATTEMPTS);
-          this.attempts = at ? JSON.parse(at) : [...DEFAULT_ATTEMPTS];
-          if (!at) localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(this.attempts));
-        } catch (err) {
-          console.error('Error loading localStorage:', err);
-        }
-      },
-
-      saveAll() {
-        localStorage.setItem(KEYS.SETTINGS, JSON.stringify(this.settings));
-        localStorage.setItem(KEYS.STUDENTS, JSON.stringify(this.students));
-        localStorage.setItem(KEYS.QUESTIONS, JSON.stringify(this.questions));
-        localStorage.setItem(KEYS.SCHEDULED, JSON.stringify(this.scheduled));
-        localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(this.attempts));
-        this.updateSidebarMeta();
-      },
-
-      initSupabase() {
-        if (this.settings.sbUrl && this.settings.sbKey && window.supabase) {
-          try {
-            this.sbClient = window.supabase.createClient(this.settings.sbUrl.trim(), this.settings.sbKey.trim());
-          } catch (e) { this.sbClient = null; }
-        } else {
-          this.sbClient = null;
-        }
-      },
-
-      updateSidebarMeta() {
-        const brand = document.getElementById('brand-name-display');
-        if (brand) brand.textContent = this.settings.portalName || 'Neet Micro Learning';
-
-        const target = new Date(this.settings.neetDate || '2027-05-02T14:00').getTime();
-        const days = Math.max(0, Math.floor((target - Date.now()) / 86400000));
-        const dEl = document.getElementById('sidebar-days-left');
-        if (dEl) dEl.textContent = `${days}d`;
-
-        const dot = document.getElementById('sb-status-dot');
-        const txt = document.getElementById('sb-status-text');
-        if (dot && txt) {
-          if (this.sbConnected) {
-            dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-            txt.textContent = 'Supabase Connected';
-          } else {
-            dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-            txt.textContent = 'Local Mode';
-          }
-        }
-      },
-
-      nav(tab) {
-        this.tab = tab;
-        this.toggleSidebar(false);
-        this.render();
-      },
-
-      toggleSidebar(force) {
-        const sb = document.getElementById('sidebar');
-        const ov = document.getElementById('sidebar-overlay');
-        const open = force !== undefined ? force : sb.classList.contains('-translate-x-full');
-        sb.classList.toggle('-translate-x-full', !open);
-        ov.classList.toggle('hidden', !open);
-      },
-
-      toast(msg, type = 'success') {
-        const c = document.getElementById('toast-container');
-        const colors = {
-          success: 'bg-emerald-600 text-white',
-          error: 'bg-rose-600 text-white',
-          info: 'bg-navy text-white',
-          warning: 'bg-amber-600 text-white'
-        };
-        const d = document.createElement('div');
-        d.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium pointer-events-auto fade-in`;
-        d.textContent = msg;
-        c.appendChild(d);
-        setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 300); }, 3200);
-      },
-
-      copyText(text, label = 'Copied to clipboard!') {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          this.toast(label, 'success');
-        } catch (e) {
-          this.toast('Copy failed', 'error');
-        }
-        ta.remove();
-      },
-
-      openLightbox(src) {
-        if (!src) return;
-        document.getElementById('lightbox-img').src = src;
-        const m = document.getElementById('lightbox-modal');
-        m.classList.remove('hidden'); m.classList.add('flex');
-      },
-      closeLightbox() {
-        const m = document.getElementById('lightbox-modal');
-        m.classList.add('hidden'); m.classList.remove('flex');
-      },
-
-      askConfirm(title, bodyHtml, cb) {
-        document.getElementById('confirm-title').textContent = title;
-        document.getElementById('confirm-body').innerHTML = bodyHtml;
-        this.confirmCb = cb;
-        const m = document.getElementById('confirm-modal');
-        m.classList.remove('hidden'); m.classList.add('flex');
-      },
-      resolveConfirm(ok) {
-        const m = document.getElementById('confirm-modal');
-        m.classList.add('hidden'); m.classList.remove('flex');
-        if (ok && this.confirmCb) this.confirmCb();
-        this.confirmCb = null;
-      },
-
-      // =======================================================================
-      // RENDER ROUTER
-      // =======================================================================
-      render() {
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-          const active = btn.dataset.tab === this.tab;
-          btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
-            active ? 'bg-white/15 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'
-          }`;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const base64Content = reader.result.split(',')[1];
+        const res = await fetch('/api/upload-image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': settings.adminPasscode || ''
+          },
+          body: JSON.stringify({
+            filename: file.name,
+            contentBase64: base64Content
+          })
         });
-
-        const root = document.getElementById('admin-root');
-        if (this.tab === 'overview') root.innerHTML = this.renderOverview();
-        else if (this.tab === 'students') root.innerHTML = this.renderStudents();
-        else if (this.tab === 'questions') root.innerHTML = this.renderQuestions();
-        else if (this.tab === 'bulk') root.innerHTML = this.renderBulk();
-        else if (this.tab === 'scheduled') root.innerHTML = this.renderScheduled();
-        else if (this.tab === 'settings') root.innerHTML = this.renderSettings();
-      },
-
-      // =======================================================================
-      // 1. OVERVIEW DASHBOARD
-      // =======================================================================
-      renderOverview() {
-        const imgCount = this.questions.filter(q => q.image_url && q.image_url.trim() !== '').length;
-        const avgScore = this.attempts.length
-          ? Math.round(this.attempts.reduce((a, b) => a + (b.scaled_score || 0), 0) / this.attempts.length)
-          : 0;
-        const target = new Date(this.settings.neetDate || '2027-05-02T14:00').getTime();
-        const daysLeft = Math.max(0, Math.floor((target - Date.now()) / 86400000));
-
-        return `
-          <div class="space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 class="font-display text-2xl font-bold text-navy">Overview Dashboard</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Welcome to ${this.settings.portalName}. Monitor students, questions & scheduled tests.</p>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="admin.openQuestionModal()" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-sm"><i class="fa-solid fa-plus mr-1"></i>Add Question</button>
-                <button onclick="admin.nav('students')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm"><i class="fa-solid fa-user-plus mr-1"></i>Generate Student ID</button>
-                <button onclick="admin.nav('scheduled')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-navy text-xs font-semibold"><i class="fa-solid fa-calendar-plus mr-1"></i>Schedule Test</button>
-                <button onclick="admin.nav('settings')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold"><i class="fa-solid fa-sliders mr-1"></i>Settings</button>
-              </div>
-            </div>
-
-            <!-- KPI Cards -->
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 font-medium">Total Students</div>
-                <div class="font-display text-2xl font-bold text-navy mt-1">${this.students.length}</div>
-                <div class="text-[11px] text-emerald-600 mt-0.5">${this.students.filter(s => s.active !== false).length} active</div>
-              </div>
-              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 font-medium">Total Questions</div>
-                <div class="font-display text-2xl font-bold text-navy mt-1">${this.questions.length}</div>
-                <div class="text-[11px] text-amber-600 mt-0.5">${imgCount} with images</div>
-              </div>
-              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 font-medium">Scheduled Tests</div>
-                <div class="font-display text-2xl font-bold text-navy mt-1">${this.scheduled.length}</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">${this.scheduled.filter(t => t.status === 'Live').length} live now</div>
-              </div>
-              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 font-medium">Avg Scaled Score</div>
-                <div class="font-display text-2xl font-bold text-emerald-600 mt-1">${avgScore}<span class="text-sm text-slate-400">/720</span></div>
-                <div class="text-[11px] text-slate-500 mt-0.5">${this.attempts.length} attempts</div>
-              </div>
-              <div class="bg-navy text-white p-4 rounded-2xl shadow-sm col-span-2 lg:col-span-1">
-                <div class="text-xs text-slate-300 font-medium">NEET 2027 Left</div>
-                <div class="font-display text-2xl font-bold text-emerald-300 mt-1">${daysLeft} <span class="text-sm text-slate-300">days</span></div>
-                <div class="text-[11px] text-slate-300 mt-0.5">Target sprint</div>
-              </div>
-            </div>
-
-            <!-- Recent Student Attempts -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h2 class="font-display font-bold text-base text-navy">Recent Student Attempts</h2>
-                <button onclick="admin.nav('students')" class="text-xs font-semibold text-emerald-700 hover:underline">View All Students →</button>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
-                    <tr>
-                      <th class="p-4">Student</th>
-                      <th class="p-4">Test Name</th>
-                      <th class="p-4">Date</th>
-                      <th class="p-4">Scaled Score</th>
-                      <th class="p-4">Accuracy</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    ${this.attempts.length === 0
-                      ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No attempts recorded yet.</td></tr>`
-                      : this.attempts.slice(0, 8).map(a => {
-                          const st = this.students.find(s => s.id === a.student_id);
-                          return `<tr class="hover:bg-slate-50">
-                            <td class="p-4 font-semibold text-navy">${st ? st.name : a.student_id} <span class="text-slate-400 font-normal">(${a.student_id})</span></td>
-                            <td class="p-4 text-slate-700">${a.test_title}</td>
-                            <td class="p-4 text-slate-500">${a.date || '—'}</td>
-                            <td class="p-4 font-display font-bold text-emerald-700">${a.scaled_score}/720</td>
-                            <td class="p-4"><span class="px-2 py-0.5 rounded-full font-semibold ${a.accuracy >= 70 ? 'bg-emerald-50 text-emerald-700' : a.accuracy >= 45 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'}">${a.accuracy}%</span></td>
-                          </tr>`;
-                        }).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        `;
-      },
-
-      // =======================================================================
-      // 2. STUDENTS & ID GENERATOR
-      // =======================================================================
-      autoGenerateCreds() {
-        const nextNum = 1001 + this.students.length + Math.floor(Math.random() * 9);
-        const id = `NML27-${nextNum}`;
-        const pw = 'nml' + Math.floor(1000 + Math.random() * 9000);
-        document.getElementById('st-id').value = id;
-        document.getElementById('st-pw').value = pw;
-        this.toast(`Generated ${id} / ${pw}`, 'info');
-      },
-
-      addStudent(e) {
-        e.preventDefault();
-        const name = document.getElementById('st-name').value.trim();
-        const id = document.getElementById('st-id').value.trim().toUpperCase();
-        const password = document.getElementById('st-pw').value.trim();
-        const batch = document.getElementById('st-batch').value.trim() || 'Target 2027';
-        const phone = document.getElementById('st-phone').value.trim();
-        const notes = document.getElementById('st-notes').value.trim();
-
-        if (this.students.some(s => s.id.toUpperCase() === id)) {
-          return this.toast('Student ID already exists! Click Auto-Generate.', 'error');
-        }
-        this.students.unshift({ id, password, name, batch, phone, notes, active: true, streak: 1 });
-        this.saveAll();
-        this.toast(`Student ${name} (${id}) added!`, 'success');
-        this.render();
-      },
-
-      toggleStudentStatus(id) {
-        const s = this.students.find(x => x.id === id);
-        if (!s) return;
-        s.active = s.active === false ? true : false;
-        this.saveAll();
-        this.toast(`${s.name} marked as ${s.active ? 'Active' : 'Disabled'}.`, 'info');
-        this.render();
-      },
-
-      deleteStudent(id) {
-        const s = this.students.find(x => x.id === id);
-        if (!s) return;
-        this.askConfirm('Delete Student?', `<p>Are you sure you want to remove <b>${s.name}</b> (${s.id})?</p>`, () => {
-          this.students = this.students.filter(x => x.id !== id);
-          this.saveAll();
-          this.toast('Student removed.', 'success');
-          this.render();
-        });
-      },
-
-      copyStudentCreds(id) {
-        const s = this.students.find(x => x.id === id);
-        if (!s) return;
-        const msg = `🎓 *${this.settings.portalName} — Login Details*\n\nStudent: ${s.name}\nID: ${s.id}\nPassword: ${s.password}\n\nBest of luck for NEET 2027! 💪`;
-        this.copyText(msg, `Copied WhatsApp/Telegram credentials for ${s.name}!`);
-      },
-
-      openStudentModal(id) {
-        const s = this.students.find(x => x.id === id);
-        if (!s) return;
-        const atts = this.attempts.filter(a => a.student_id === id);
-        const avgScaled = atts.length ? Math.round(atts.reduce((a, b) => a + b.scaled_score, 0) / atts.length) : 0;
-
-        // Aggregate subject-wise stats
-        const subMap = { Physics: { c: 0, w: 0 }, Chemistry: { c: 0, w: 0 }, Botany: { c: 0, w: 0 }, Zoology: { c: 0, w: 0 } };
-        atts.forEach(a => {
-          if (!a.subj_stats) return;
-          Object.entries(a.subj_stats).forEach(([sub, v]) => {
-            if (!subMap[sub]) subMap[sub] = { c: 0, w: 0 };
-            subMap[sub].c += (v.correct || 0);
-            subMap[sub].w += (v.incorrect || 0);
-          });
-        });
-
-        document.getElementById('student-modal-content').innerHTML = `
-          <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="font-display text-xl font-bold text-navy">${s.name}</h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${s.active !== false ? 'Active' : 'Disabled'}</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">ID: <b>${s.id}</b> • Password: <b>${s.password}</b> • ${s.batch || 'Target 2027'}</p>
-              ${s.phone ? `<p class="text-xs text-slate-500 mt-0.5">Phone: ${s.phone}</p>` : ''}
-              ${s.notes ? `<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg mt-2 inline-block">${s.notes}</p>` : ''}
-            </div>
-            <button onclick="admin.closeStudentModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
-          </div>
-
-          <div class="grid grid-cols-3 gap-3 my-5">
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
-              <div class="text-[11px] text-slate-500">Tests Taken</div>
-              <div class="font-display text-xl font-bold text-navy">${atts.length}</div>
-            </div>
-            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-              <div class="text-[11px] text-emerald-800">Avg Scaled /720</div>
-              <div class="font-display text-xl font-bold text-emerald-700">${avgScaled}</div>
-            </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
-              <div class="text-[11px] text-slate-500">Streak</div>
-              <div class="font-display text-xl font-bold text-amber-600">${s.streak || 1}d</div>
-            </div>
-          </div>
-
-          <h4 class="font-display font-bold text-sm text-navy mb-3">Subject-Wise Accuracy Breakdown</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-            ${Object.entries(subMap).map(([sub, v]) => {
-              const total = v.c + v.w;
-              const acc = total > 0 ? Math.round((v.c / total) * 100) : 0;
-              return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="flex justify-between text-xs font-semibold mb-1.5">
-                  <span class="text-navy">${sub}</span>
-                  <span class="${acc >= 70 ? 'text-emerald-700' : acc >= 45 ? 'text-amber-700' : 'text-rose-700'}">${acc}% (${v.c}/${total})</span>
-                </div>
-                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full ${acc >= 70 ? 'bg-emerald-500' : acc >= 45 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${acc}%"></div>
-                </div>
-              </div>`;
-            }).join('')}
-          </div>
-
-          <h4 class="font-display font-bold text-sm text-navy mb-3">Test Attempt History</h4>
-          ${atts.length === 0
-            ? `<p class="text-xs text-slate-500">No tests attempted yet.</p>`
-            : `<div class="overflow-x-auto border rounded-xl">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50 border-b text-slate-500 uppercase">
-                    <tr><th class="p-3">Test</th><th class="p-3">Date</th><th class="p-3">Raw</th><th class="p-3">Scaled /720</th><th class="p-3">Acc</th></tr>
-                  </thead>
-                  <tbody class="divide-y">
-                    ${atts.map(a => `<tr>
-                      <td class="p-3 font-semibold text-navy">${a.test_title}</td>
-                      <td class="p-3 text-slate-500">${a.date || '—'}</td>
-                      <td class="p-3">${a.raw_score}/${a.max_score}</td>
-                      <td class="p-3 font-bold text-emerald-700">${a.scaled_score}/720</td>
-                      <td class="p-3 font-semibold">${a.accuracy}%</td>
-                    </tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>`}
-        `;
-        const m = document.getElementById('student-modal');
-        m.classList.remove('hidden'); m.classList.add('flex');
-      },
-      closeStudentModal() {
-        const m = document.getElementById('student-modal');
-        m.classList.add('hidden'); m.classList.remove('flex');
-      },
-
-      renderStudents() {
-        const list = this.students.filter(s =>
-          (s.name + s.id + (s.batch || '')).toLowerCase().includes(this.studentSearch.toLowerCase())
-        );
-        return `
-          <div class="space-y-6">
-            <div>
-              <h1 class="font-display text-2xl font-bold text-navy">Students & ID Generator</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Generate unique login IDs, copy WhatsApp/Telegram credentials, and click any student for analytics.</p>
-            </div>
-
-            <!-- Add Student Form -->
-            <form onsubmit="admin.addStudent(event)" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-display font-bold text-sm text-navy">Add New Student</h2>
-                <button type="button" onclick="admin.autoGenerateCreds()" class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold transition">
-                  <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Auto-Generate ID & Password
-                </button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <input id="st-name" type="text" required placeholder="Full Name" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-                <input id="st-id" type="text" required placeholder="Student ID (e.g., NML27-1003)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none uppercase" />
-                <input id="st-pw" type="text" required placeholder="Password" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-                <input id="st-batch" type="text" placeholder="Batch / Group (e.g., Target 2027 A)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-                <input id="st-phone" type="text" placeholder="Phone / WhatsApp" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-                <input id="st-notes" type="text" placeholder="Optional Notes" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-              </div>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-sm transition">
-                <i class="fa-solid fa-user-plus mr-1.5"></i>Create Student Account
-              </button>
-            </form>
-
-            <!-- Student Table -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <input type="text" placeholder="Search by name, ID or batch..." value="${this.studentSearch}" oninput="admin.studentSearch=this.value;admin.render()" class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-                <span class="text-xs text-slate-500">${list.length} students</span>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
-                    <tr>
-                      <th class="p-4">Student</th>
-                      <th class="p-4">ID / Password</th>
-                      <th class="p-4">Batch</th>
-                      <th class="p-4">Status</th>
-                      <th class="p-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    ${list.map(s => `
-                      <tr class="hover:bg-slate-50">
-                        <td class="p-4 cursor-pointer" onclick="admin.openStudentModal('${s.id}')">
-                          <div class="font-semibold text-navy hover:underline">${s.name}</div>
-                          <div class="text-[11px] text-slate-400">${s.phone || 'No phone'}</div>
-                        </td>
-                        <td class="p-4 font-mono text-[11px]">
-                          <div class="font-bold text-navy">${s.id}</div>
-                          <div class="text-slate-500">${s.password}</div>
-                        </td>
-                        <td class="p-4 text-slate-600">${s.batch || '—'}</td>
-                        <td class="p-4">
-                          <button onclick="admin.toggleStudentStatus('${s.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${s.active !== false ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
-                            ${s.active !== false ? 'Active' : 'Disabled'}
-                          </button>
-                        </td>
-                        <td class="p-4 text-right space-x-1 whitespace-nowrap">
-                          <button onclick="admin.copyStudentCreds('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" title="Copy WhatsApp/Telegram Credentials"><i class="fa-brands fa-whatsapp"></i></button>
-                          <button onclick="admin.openStudentModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy font-semibold" title="Analytics"><i class="fa-solid fa-chart-line"></i></button>
-                          <button onclick="admin.deleteStudent('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold" title="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        `;
-      },
-
-      // =======================================================================
-      // 3. QUESTION BANK & GITHUB IMAGE UPLOAD
-      // =======================================================================
-      openQuestionModal(id = null) {
-        const isEdit = Boolean(id);
-        document.getElementById('q-modal-title').textContent = isEdit ? 'Edit Existing Question' : 'Add New Question';
-        const q = isEdit ? this.questions.find(x => x.id === id) : null;
-
-        document.getElementById('q-edit-id').value = q ? q.id : '';
-        document.getElementById('q-subject').value = q ? q.subject : 'Physics';
-        document.getElementById('q-type').value = q ? (q.type || 'Standard MCQ') : 'Standard MCQ';
-        document.getElementById('q-difficulty').value = q ? (q.difficulty || 'Medium') : 'Medium';
-        document.getElementById('q-topic').value = q ? (q.topic || '') : '';
-        document.getElementById('q-subtopic').value = q ? (q.subtopic || '') : '';
-        document.getElementById('q-text').value = q ? (q.text || '') : '';
-        document.getElementById('q-image-url').value = q ? (q.image_url || '') : '';
-        document.getElementById('q-opt-0').value = q ? (q.options?.[0] || '') : '';
-        document.getElementById('q-opt-1').value = q ? (q.options?.[1] || '') : '';
-        document.getElementById('q-opt-2').value = q ? (q.options?.[2] || '') : '';
-        document.getElementById('q-opt-3').value = q ? (q.options?.[3] || '') : '';
-        document.getElementById('q-correct').value = q ? String(q.correct ?? 0) : '0';
-        document.getElementById('q-hint').value = q ? (q.hint || '') : '';
-        document.getElementById('q-explanation').value = q ? (q.explanation || '') : '';
-
-        this.updateQuestionImagePreview();
-        const m = document.getElementById('question-modal');
-        m.classList.remove('hidden'); m.classList.add('flex');
-      },
-      closeQuestionModal() {
-        const m = document.getElementById('question-modal');
-        m.classList.add('hidden'); m.classList.remove('flex');
-      },
-
-      updateQuestionImagePreview() {
-        const url = document.getElementById('q-image-url').value.trim();
-        const wrap = document.getElementById('q-image-preview-wrap');
-        const img = document.getElementById('q-image-preview');
-        if (url) {
-          img.src = url;
-          img.onerror = () => { img.src = IMG_FALLBACK; };
-          wrap.classList.remove('hidden');
-        } else {
-          wrap.classList.add('hidden');
-        }
-      },
-      clearQuestionImage() {
-        document.getElementById('q-image-url').value = '';
-        this.updateQuestionImagePreview();
-      },
-
-      async handleGitHubImageUpload(e) {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const { ghOwner, ghRepo, ghBranch, ghFolder, ghToken } = this.settings;
-        if (!ghOwner || !ghRepo || !ghToken) {
-          e.target.value = '';
-          return this.toast('Configure GitHub Owner, Repo & PAT in Settings first!', 'warning');
-        }
-
-        const btnText = document.getElementById('gh-upload-btn-text');
-        btnText.textContent = 'Uploading...';
-
-        try {
-          const base64 = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result).split(',')[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
-
-          const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-          const folder = (ghFolder || 'neet-images').replace(/^\/+|\/+$/g, '');
-          const path = folder ? `${folder}/${safeName}` : safeName;
-          const branch = ghBranch || 'main';
-
-          const res = await fetch(`https://api.github.com/repos/${ghOwner}/${ghRepo}/contents/${path}`, {
-            method: 'PUT',
-            headers: {
-              'Authorization': `token ${ghToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              message: `Upload question diagram ${safeName} via Neet Micro Learning Admin`,
-              content: base64,
-              branch
-            })
-          });
-
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.message || `GitHub HTTP ${res.status}`);
-          }
-
-          const rawUrl = `https://raw.githubusercontent.com/${ghOwner}/${ghRepo}/${branch}/${path}`;
-          document.getElementById('q-image-url').value = rawUrl;
-          this.updateQuestionImagePreview();
-          this.toast('Image uploaded to GitHub successfully!', 'success');
-        } catch (err) {
-          this.toast('GitHub upload failed: ' + err.message, 'error');
-        } finally {
-          btnText.textContent = 'Upload Image to GitHub';
-          e.target.value = '';
-        }
-      },
-
-      saveQuestion(e) {
-        e.preventDefault();
-        const editId = document.getElementById('q-edit-id').value;
-        const record = {
-          id: editId || ('q_' + Date.now()),
-          subject: document.getElementById('q-subject').value,
-          type: document.getElementById('q-type').value,
-          difficulty: document.getElementById('q-difficulty').value,
-          topic: document.getElementById('q-topic').value.trim(),
-          subtopic: document.getElementById('q-subtopic').value.trim(),
-          text: document.getElementById('q-text').value.trim(),
-          image_url: document.getElementById('q-image-url').value.trim(),
-          options: [
-            document.getElementById('q-opt-0').value.trim(),
-            document.getElementById('q-opt-1').value.trim(),
-            document.getElementById('q-opt-2').value.trim(),
-            document.getElementById('q-opt-3').value.trim()
-          ],
-          correct: parseInt(document.getElementById('q-correct').value, 10),
-          hint: document.getElementById('q-hint').value.trim(),
-          explanation: document.getElementById('q-explanation').value.trim()
-        };
-
-        if (editId) {
-          const idx = this.questions.findIndex(q => q.id === editId);
-          if (idx !== -1) this.questions[idx] = record;
-          this.toast('Question updated cleanly (no duplicate)!', 'success');
-        } else {
-          this.questions.unshift(record);
-          this.toast('New question added to Question Bank!', 'success');
-        }
-        this.saveAll();
-        this.closeQuestionModal();
-        this.render();
-      },
-
-      deleteQuestion(id) {
-        this.askConfirm('Delete Question?', '<p>This question will be removed from the Question Bank.</p>', () => {
-          this.questions = this.questions.filter(q => q.id !== id);
-          this.selectedQIds.delete(id);
-          this.saveAll();
-          this.toast('Question deleted.', 'success');
-          this.render();
-        });
-      },
-
-      toggleSelectQ(id) {
-        if (this.selectedQIds.has(id)) this.selectedQIds.delete(id);
-        else this.selectedQIds.add(id);
-        this.render();
-      },
-
-      renderQuestions() {
-        const list = this.questions.filter(q => {
-          if (this.qFilterSubj !== 'All' && q.subject !== this.qFilterSubj) return false;
-          if (this.qFilterDiff !== 'All' && q.difficulty !== this.qFilterDiff) return false;
-          if (this.qSearch && !(q.text + q.topic + (q.subtopic || '')).toLowerCase().includes(this.qSearch.toLowerCase())) return false;
-          return true;
-        });
-
-        return `
-          <div class="space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 class="font-display text-2xl font-bold text-navy">Question Bank & Editor</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Add/Edit questions with GitHub image hosting. Edit updates records in place without duplicates.</p>
-              </div>
-              <button onclick="admin.openQuestionModal()" class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-sm">
-                <i class="fa-solid fa-plus mr-1.5"></i>Add New Question
-              </button>
-            </div>
-
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3">
-              <input type="text" placeholder="Search question text or topic..." value="${this.qSearch}" oninput="admin.qSearch=this.value;admin.render()" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none" />
-              <select onchange="admin.qFilterSubj=this.value;admin.render()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none">
-                <option value="All" ${this.qFilterSubj==='All'?'selected':''}>All Subjects</option>
-                <option value="Physics" ${this.qFilterSubj==='Physics'?'selected':''}>Physics</option>
-                <option value="Chemistry" ${this.qFilterSubj==='Chemistry'?'selected':''}>Chemistry</option>
-                <option value="Botany" ${this.qFilterSubj==='Botany'?'selected':''}>Botany</option>
-                <option value="Zoology" ${this.qFilterSubj==='Zoology'?'selected':''}>Zoology</option>
-              </select>
-              <select onchange="admin.qFilterDiff=this.value;admin.render()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-navy outline-none">
-                <option value="All" ${this.qFilterDiff==='All'?'selected':''}>All Difficulties</option>
-                <option value="Easy" ${this.qFilterDiff==='Easy'?'selected':''}>Easy</option>
-                <option value="Medium" ${this.qFilterDiff==='Medium'?'selected':''}>Medium</option>
-                <option value="Hard" ${this.qFilterDiff==='Hard'?'selected':''}>Hard</option>
-              </select>
-              <span class="text-xs text-slate-500 font-medium">${list.length} shown</span>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
-                    <tr>
-                      <th class="p-4 w-10">#</th>
-                      <th class="p-4">Question & Topic</th>
-                      <th class="p-4">Subject / Type</th>
-                      <th class="p-4">Difficulty</th>
-                      <th class="p-4">Answer</th>
-                      <th class="p-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    ${list.length === 0
-                      ? `<tr><td colspan="6" class="p-6 text-center text-slate-500">No matching questions found.</td></tr>`
-                      : list.map(q => `
-                        <tr class="hover:bg-slate-50 align-top">
-                          <td class="p-4">
-                            <input type="checkbox" ${this.selectedQIds.has(q.id)?'checked':''} onchange="admin.toggleSelectQ('${q.id}')" class="rounded border-slate-300" />
-                          </td>
-                          <td class="p-4 max-w-md">
-                            <div class="font-medium text-navy line-clamp-2">${q.text}</div>
-                            <div class="text-[11px] text-slate-400 mt-1">${q.topic}${q.subtopic ? ' • ' + q.subtopic : ''}</div>
-                          </td>
-                          <td class="p-4 whitespace-nowrap">
-                            <span class="font-semibold text-navy">${q.subject}</span>
-                            <div class="text-[11px] text-slate-500">${q.type || 'Standard MCQ'}</div>
-                          </td>
-                          <td class="p-4">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${q.difficulty==='Easy'?'bg-emerald-50 text-emerald-700':q.difficulty==='Hard'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'}">${q.difficulty || 'Medium'}</span>
-                          </td>
-                          <td class="p-4 font-bold text-emerald-700">Opt ${String.fromCharCode(65 + (q.correct || 0))}</td>
-                          <td class="p-4 text-right space-x-1 whitespace-nowrap">
-                            ${q.image_url ? `<button onclick="admin.openLightbox('${q.image_url}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700" title="Preview Image"><i class="fa-regular fa-image"></i></button>` : ''}
-                            <button onclick="admin.openQuestionModal('${q.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="admin.deleteQuestion('${q.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>
-                          </td>
-                        </tr>
-                      `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        `;
-      },
-
-      // =======================================================================
-      // 4. BULK IMPORT / EXPORT & TOOLS
-      // =======================================================================
-      previewImportJSON(e) {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            const arr = Array.isArray(parsed) ? parsed : [parsed];
-            this.importPreviewData = arr.map((q, i) => {
-              const issues = [];
-              if (!q.text) issues.push('Missing stem');
-              if (!Array.isArray(q.options) || q.options.length < 4) issues.push('Need 4 options');
-              if (q.correct === undefined || q.correct < 0 || q.correct > 3) issues.push('Invalid answer idx');
-              return { raw: q, valid: issues.length === 0, issues, idx: i };
-            });
-            this.toast(`Parsed ${arr.length} records for preview.`, 'info');
-            this.render();
-          } catch (err) {
-            this.toast('Invalid JSON file: ' + err.message, 'error');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      },
-
-      commitImportJSON() {
-        if (!this.importPreviewData) return;
-        const valid = this.importPreviewData.filter(x => x.valid).map(x => ({
-          ...x.raw,
-          id: x.raw.id || ('q_' + Date.now() + '_' + x.idx)
-        }));
-        this.questions = [...valid, ...this.questions];
-        this.importPreviewData = null;
-        this.saveAll();
-        this.toast(`Imported ${valid.length} valid questions!`, 'success');
-        this.render();
-      },
-
-      exportJSON() {
-        const blob = new Blob([JSON.stringify(this.questions, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `neet_micro_learning_questions_${Date.now()}.json`;
-        a.click();
-        this.toast('Exported JSON!', 'success');
-      },
-
-      exportCSV() {
-        const header = ['id', 'subject', 'topic', 'difficulty', 'text', 'optA', 'optB', 'optC', 'optD', 'correct', 'image_url', 'explanation'];
-        const rows = this.questions.map(q => [
-          q.id, q.subject, q.topic, q.difficulty,
-          `"${(q.text || '').replace(/"/g, '""')}"`,
-          `"${(q.options?.[0] || '').replace(/"/g, '""')}"`,
-          `"${(q.options?.[1] || '').replace(/"/g, '""')}"`,
-          `"${(q.options?.[2] || '').replace(/"/g, '""')}"`,
-          `"${(q.options?.[3] || '').replace(/"/g, '""')}"`,
-          q.correct, q.image_url || '', `"${(q.explanation || '').replace(/"/g, '""')}"`
-        ].join(','));
-        const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `neet_micro_learning_questions_${Date.now()}.csv`;
-        a.click();
-        this.toast('Exported CSV!', 'success');
-      },
-
-      applyBulkAssign(e) {
-        e.preventDefault();
-        if (!this.selectedQIds.size) return this.toast('Select questions in Question Bank first.', 'warning');
-        const sub = document.getElementById('ba-subject').value;
-        const diff = document.getElementById('ba-diff').value;
-        const topic = document.getElementById('ba-topic').value.trim();
-
-        this.questions.forEach(q => {
-          if (this.selectedQIds.has(q.id)) {
-            if (sub) q.subject = sub;
-            if (diff) q.difficulty = diff;
-            if (topic) q.topic = topic;
-          }
-        });
-        this.saveAll();
-        this.toast(`Updated ${this.selectedQIds.size} selected questions!`, 'success');
-        this.selectedQIds.clear();
-        this.render();
-      },
-
-      renderBulk() {
-        return `
-          <div class="space-y-6">
-            <div>
-              <h1 class="font-display text-2xl font-bold text-navy">Bulk Import / Export & Tools</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Validate JSON imports before saving, export lossless backups, or bulk-update selected questions.</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <!-- Import JSON -->
-              <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h2 class="font-display font-bold text-base text-navy"><i class="fa-solid fa-file-import text-emerald-600 mr-1.5"></i>Import Questions (JSON)</h2>
-                <p class="text-xs text-slate-500">Upload a JSON array of questions. Each record will be validated before committing.</p>
-                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold cursor-pointer transition">
-                  <i class="fa-solid fa-upload"></i><span>Select JSON File</span>
-                  <input type="file" accept=".json" class="hidden" onchange="admin.previewImportJSON(event)" />
-                </label>
-              </div>
-
-              <!-- Export -->
-              <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h2 class="font-display font-bold text-base text-navy"><i class="fa-solid fa-file-export text-emerald-600 mr-1.5"></i>Export Question Bank</h2>
-                <p class="text-xs text-slate-500">Download all ${this.questions.length} questions in lossless JSON or spreadsheet-ready CSV format.</p>
-                <div class="flex flex-wrap gap-2.5">
-                  <button onclick="admin.exportJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-code mr-1.5"></i>Export JSON</button>
-                  <button onclick="admin.exportCSV()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-navy text-xs font-semibold"><i class="fa-solid fa-table mr-1.5"></i>Export CSV</button>
-                </div>
-              </div>
-            </div>
-
-            ${this.importPreviewData ? `
-              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b flex items-center justify-between">
-                  <h3 class="font-display font-bold text-sm text-navy">Import Preview (${this.importPreviewData.filter(x=>x.valid).length}/${this.importPreviewData.length} valid)</h3>
-                  <div class="flex gap-2">
-                    <button onclick="admin.importPreviewData=null;admin.render()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">Discard</button>
-                    <button onclick="admin.commitImportJSON()" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Save Valid Records</button>
-                  </div>
-                </div>
-                <div class="overflow-x-auto max-h-64">
-                  <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">#</th><th class="p-3">Question</th><th class="p-3">Status</th></tr></thead>
-                    <tbody class="divide-y">
-                      ${this.importPreviewData.map(x => `<tr>
-                        <td class="p-3">${x.idx+1}</td>
-                        <td class="p-3 truncate max-w-md">${x.raw.text || '—'}</td>
-                        <td class="p-3">${x.valid ? '<span class="text-emerald-700 font-semibold">Valid</span>' : `<span class="text-rose-600 font-semibold">${x.issues.join(', ')}</span>`}</td>
-                      </tr>`).join('')}
-                    </tbody>
-                  </table>
-                </div>
-              </div>` : ''}
-
-            <!-- Bulk Assign -->
-            <form onsubmit="admin.applyBulkAssign(event)" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 class="font-display font-bold text-base text-navy">Bulk Assign Selected Questions</h2>
-                <span class="text-xs font-semibold text-emerald-700">${this.selectedQIds.size} selected in Question Bank</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select id="ba-subject" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
-                  <option value="">Keep Subject</option>
-                  <option value="Physics">Physics</option><option value="Chemistry">Chemistry</option>
-                  <option value="Botany">Botany</option><option value="Zoology">Zoology</option>
-                </select>
-                <select id="ba-diff" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
-                  <option value="">Keep Difficulty</option>
-                  <option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
-                </select>
-                <input id="ba-topic" type="text" placeholder="New Topic (optional)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-              </div>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold">Apply to Selected</button>
-            </form>
-          </div>
-        `;
-      },
-
-      // =======================================================================
-      // 5. SCHEDULED TESTS (NEET TIME ARRANGER)
-      // =======================================================================
-      addScheduledTest(e) {
-        e.preventDefault();
-        const title = document.getElementById('sc-title').value.trim();
-        const date = document.getElementById('sc-date').value;
-        const start_time = document.getElementById('sc-time').value;
-        const duration = parseInt(document.getElementById('sc-duration').value, 10) || 200;
-        const q_count = parseInt(document.getElementById('sc-qcount').value, 10) || 180;
-        const status = document.getElementById('sc-status').value;
-        const subjVal = document.getElementById('sc-subjects').value;
-        const subjects = subjVal === 'All' ? ['Physics', 'Chemistry', 'Botany', 'Zoology'] : [subjVal];
-
-        this.scheduled.unshift({
-          id: 'st_' + Date.now(), title, date, start_time, duration, q_count, subjects, status, active: status !== 'Closed'
-        });
-        this.saveAll();
-        this.toast(`Scheduled "${title}"!`, 'success');
-        this.render();
-      },
-
-      deleteScheduled(id) {
-        this.askConfirm('Delete Scheduled Test?', '<p>Remove this scheduled mock test?</p>', () => {
-          this.scheduled = this.scheduled.filter(t => t.id !== id);
-          this.saveAll();
-          this.toast('Scheduled test deleted.', 'success');
-          this.render();
-        });
-      },
-
-      renderScheduled() {
-        return `
-          <div class="space-y-6">
-            <div>
-              <h1 class="font-display text-2xl font-bold text-navy">Scheduled Tests (NEET Time Arranger)</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Arrange timed mocks that appear live inside the Student Portal.</p>
-            </div>
-
-            <form onsubmit="admin.addScheduledTest(event)" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <h2 class="font-display font-bold text-sm text-navy">Schedule New Test</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <input id="sc-title" type="text" required placeholder="Test Title (e.g., Sunday Mock #02)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                <select id="sc-subjects" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none">
-                  <option value="All">Full Mock (All 4 Subjects)</option>
-                  <option value="Physics">Physics Only</option>
-                  <option value="Chemistry">Chemistry Only</option>
-                  <option value="Botany">Botany Only</option>
-                  <option value="Zoology">Zoology Only</option>
-                </select>
-                <select id="sc-status" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none">
-                  <option value="Upcoming">Upcoming</option>
-                  <option value="Live">Live</option>
-                  <option value="Closed">Closed</option>
-                </select>
-                <input id="sc-date" type="date" required value="2027-01-10" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                <input id="sc-time" type="time" required value="14:00" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                <div class="grid grid-cols-2 gap-2">
-                  <input id="sc-duration" type="number" value="200" min="10" placeholder="Mins" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                  <input id="sc-qcount" type="number" value="180" min="1" placeholder="Qs" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-              </div>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold">Publish Scheduled Test</button>
-            </form>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${this.scheduled.map(t => `
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start justify-between gap-4">
-                  <div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${t.status==='Live'?'bg-emerald-50 text-emerald-700':t.status==='Closed'?'bg-slate-100 text-slate-600':'bg-amber-50 text-amber-700'}">${t.status || 'Upcoming'}</span>
-                    <h3 class="font-display font-bold text-base text-navy mt-1.5">${t.title}</h3>
-                    <div class="text-xs text-slate-500 mt-1">${t.date} • ${t.start_time} • ${t.duration} mins • ${t.q_count || 180} Qs</div>
-                  </div>
-                  <button onclick="admin.deleteScheduled('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
-      },
-
-      // =======================================================================
-      // 6. SETTINGS (SUPABASE & GITHUB)
-      // =======================================================================
-      saveSettings(e) {
-        e.preventDefault();
-        this.settings = {
-          portalName: document.getElementById('set-portal-name').value.trim() || 'Neet Micro Learning',
-          neetDate: document.getElementById('set-neet-date').value || '2027-05-02T14:00',
-          adminPasscode: document.getElementById('set-passcode').value.trim(),
-          sbUrl: document.getElementById('set-sb-url').value.trim(),
-          sbKey: document.getElementById('set-sb-key').value.trim(),
-          ghOwner: document.getElementById('set-gh-owner').value.trim(),
-          ghRepo: document.getElementById('set-gh-repo').value.trim(),
-          ghBranch: document.getElementById('set-gh-branch').value.trim() || 'main',
-          ghFolder: document.getElementById('set-gh-folder').value.trim() || 'neet-images',
-          ghToken: document.getElementById('set-gh-token').value.trim()
-        };
-        this.saveAll();
-        this.initSupabase();
-        this.toast('Settings saved to neet27_settings!', 'success');
-      },
-
-      async testSupabase() {
-        this.initSupabase();
-        if (!this.sbClient) return this.toast('Enter Supabase URL & Anon Key and click Save first.', 'warning');
-        try {
-          const { error } = await this.sbClient.from('nml_questions').select('id').limit(1);
-          if (error) throw error;
-          this.sbConnected = true;
-          this.updateSidebarMeta();
-          this.toast('Supabase connection successful!', 'success');
-        } catch (err) {
-          this.sbConnected = false;
-          this.updateSidebarMeta();
-          this.toast('Supabase test failed: ' + err.message, 'error');
-        }
-      },
-
-      async pushToSupabase() {
-        if (!this.sbClient) return this.toast('Save Supabase credentials first.', 'warning');
-        try {
-          await this.sbClient.from('nml_students').upsert(this.students);
-          await this.sbClient.from('nml_questions').upsert(this.questions);
-          await this.sbClient.from('nml_scheduled_tests').upsert(this.scheduled);
-          if (this.attempts.length) await this.sbClient.from('nml_attempts').upsert(this.attempts);
-          this.sbConnected = true;
-          this.updateSidebarMeta();
-          this.toast('All local data pushed to Supabase!', 'success');
-        } catch (err) {
-          this.toast('Push failed: ' + err.message, 'error');
-        }
-      },
-
-      async pullFromSupabase() {
-        if (!this.sbClient) return this.toast('Save Supabase credentials first.', 'warning');
-        try {
-          const [sRes, qRes, scRes, aRes] = await Promise.all([
-            this.sbClient.from('nml_students').select('*'),
-            this.sbClient.from('nml_questions').select('*'),
-            this.sbClient.from('nml_scheduled_tests').select('*'),
-            this.sbClient.from('nml_attempts').select('*')
-          ]);
-          if (sRes.data?.length) this.students = sRes.data;
-          if (qRes.data?.length) this.questions = qRes.data;
-          if (scRes.data?.length) this.scheduled = scRes.data;
-          if (aRes.data?.length) this.attempts = aRes.data;
-          this.saveAll();
-          this.sbConnected = true;
-          this.updateSidebarMeta();
-          this.toast('Pulled latest data from Supabase!', 'success');
-          this.render();
-        } catch (err) {
-          this.toast('Pull failed: ' + err.message, 'error');
-        }
-      },
-
-      async testGitHub() {
-        const { ghOwner, ghRepo, ghToken } = this.settings;
-        if (!ghOwner || !ghRepo || !ghToken) return this.toast('Save GitHub Owner, Repo & PAT first.', 'warning');
-        try {
-          const res = await fetch(`https://api.github.com/repos/${ghOwner}/${ghRepo}`, {
-            headers: { 'Authorization': `token ${ghToken}` }
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          this.toast('GitHub repository connected & verified!', 'success');
-        } catch (err) {
-          this.toast('GitHub test failed: ' + err.message, 'error');
-        }
-      },
-
-      downloadSQL() {
-        const blob = new Blob([SQL_SCHEMA], { type: 'text/sql' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'neet_micro_learning_schema.sql';
-        a.click();
-        this.toast('Downloaded .sql schema!', 'success');
-      },
-
-      renderSettings() {
-        const s = this.settings;
-        return `
-          <form onsubmit="admin.saveSettings(event)" class="space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 class="font-display text-2xl font-bold text-navy">Settings & Cloud Connections</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Configure Supabase sync, GitHub image hosting, and NEET 2027 target date.</p>
-              </div>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-sm">Save All Settings</button>
-            </div>
-
-            <!-- General -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <h2 class="font-display font-bold text-base text-navy">General Portal Settings</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Portal Brand Name</label>
-                  <input id="set-portal-name" type="text" value="${s.portalName}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">NEET 2027 Target Date</label>
-                  <input id="set-neet-date" type="datetime-local" value="${s.neetDate}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Passcode (Optional)</label>
-                  <input id="set-passcode" type="password" value="${s.adminPasscode}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-              </div>
-            </div>
-
-            <!-- Supabase -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-display font-bold text-base text-navy"><i class="fa-solid fa-database text-emerald-600 mr-1.5"></i>Supabase Database Sync</h2>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="admin.copyText(SQL_SCHEMA, 'Copied SQL schema!')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold">Copy SQL Schema</button>
-                  <button type="button" onclick="admin.downloadSQL()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold">Download .sql</button>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
-                  <input id="set-sb-url" type="url" value="${s.sbUrl}" placeholder="https://xxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Key</label>
-                  <input id="set-sb-key" type="password" value="${s.sbKey}" placeholder="eyJhbGciOi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="admin.testSupabase()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-navy">Test Connection</button>
-                <button type="button" onclick="admin.pushToSupabase()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Push Local Data to Supabase</button>
-                <button type="button" onclick="admin.pullFromSupabase()" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-semibold">Pull from Supabase</button>
-              </div>
-            </div>
-
-            <!-- GitHub Image Hosting -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-display font-bold text-base text-navy"><i class="fa-brands fa-github text-navy mr-1.5"></i>GitHub Image Hosting</h2>
-                <button type="button" onclick="admin.testGitHub()" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-navy">Test GitHub Connection</button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub Username / Owner</label>
-                  <input id="set-gh-owner" type="text" value="${s.ghOwner}" placeholder="e.g., muse-neet" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Repository Name</label>
-                  <input id="set-gh-repo" type="text" value="${s.ghRepo}" placeholder="e.g., neet-assets" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Branch</label>
-                  <input id="set-gh-branch" type="text" value="${s.ghBranch}" placeholder="main" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Folder Path</label>
-                  <input id="set-gh-folder" type="text" value="${s.ghFolder}" placeholder="neet-images" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub Personal Access Token (PAT)</label>
-                <input id="set-gh-token" type="password" value="${s.ghToken}" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none" />
-              </div>
-            </div>
-          </form>
-        `;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+        document.getElementById('qImageUrl').value = data.url;
+        toast('Image uploaded securely to GitHub!');
+      } catch (err) {
+        toast('Upload error: ' + err.message, 'error');
       }
     };
+    reader.readAsDataURL(file);
+  }
 
-    window.addEventListener('DOMContentLoaded', () => admin.init());
-  </script>
+  function generateStudentCreds() {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('stuId').value = `NML27-${num}`;
+    document.getElementById('stuPass').value = `neet${Math.floor(1000 + Math.random() * 9000)}`;
+  }
+
+  async function addStudent() {
+    const name = document.getElementById('stuName').value.trim();
+    const student_id = document.getElementById('stuId').value.trim();
+    const password = document.getElementById('stuPass').value.trim();
+    if (!name || !student_id || !password) return toast('Fill all student fields.', 'warn');
+
+    students.unshift({ student_id, password, name });
+    if (supaClient) {
+      await supaClient.from('neet_students').upsert({ student_id, password, name }, { onConflict: 'student_id' });
+    }
+    document.getElementById('stuName').value = '';
+    document.getElementById('stuId').value = '';
+    document.getElementById('stuPass').value = '';
+    saveLocal();
+    toast(`Added ${student_id}`);
+  }
+
+  async function deleteStudent(sid) {
+    students = students.filter(s => s.student_id !== sid);
+    if (supaClient) await supaClient.from('neet_students').delete().eq('student_id', sid);
+    saveLocal();
+    toast('Student removed');
+  }
+
+  async function addQuestion() {
+    const q = {
+      subject: document.getElementById('qSubject').value,
+      topic: document.getElementById('qTopic').value.trim() || 'General',
+      difficulty: document.getElementById('qDifficulty').value,
+      question: document.getElementById('qText').value.trim(),
+      options: [
+        document.getElementById('qOpt0').value.trim(),
+        document.getElementById('qOpt1').value.trim(),
+        document.getElementById('qOpt2').value.trim(),
+        document.getElementById('qOpt3').value.trim()
+      ],
+      correct_index: parseInt(document.getElementById('qCorrect').value, 10),
+      explanation: document.getElementById('qExplanation').value.trim(),
+      image_url: document.getElementById('qImageUrl').value.trim() || null
+    };
+    if (!q.question || q.options.some(o => !o)) return toast('Complete question and all 4 options.', 'warn');
+
+    if (supaClient) {
+      const { data, error } = await supaClient.from('neet_questions').insert(q).select().single();
+      if (error) return toast('Supabase error: ' + error.message, 'error');
+      q.id = data.id;
+      q._synced = true;
+    }
+    questions.unshift(q);
+    ['qText', 'qOpt0', 'qOpt1', 'qOpt2', 'qOpt3', 'qExplanation', 'qImageUrl'].forEach(id => document.getElementById(id).value = '');
+    saveLocal();
+    toast('Question added!');
+  }
+
+  async function deleteQuestion(idx) {
+    const q = questions[idx];
+    if (supaClient && q.id) await supaClient.from('neet_questions').delete().eq('id', q.id);
+    questions.splice(idx, 1);
+    saveLocal();
+    toast('Question deleted');
+  }
+
+  async function addScheduledTest() {
+    const title = document.getElementById('tTitle').value.trim();
+    const start_time = document.getElementById('tStart').value;
+    const duration_minutes = parseInt(document.getElementById('tDuration').value, 10) || 180;
+    if (!title || !start_time) return toast('Enter title and start time.', 'warn');
+
+    const test = { title, start_time: new Date(start_time).toISOString(), duration_minutes };
+    if (supaClient) {
+      const { data } = await supaClient.from('neet_scheduled_tests').insert(test).select().single();
+      if (data) test.id = data.id;
+    }
+    scheduled.unshift(test);
+    document.getElementById('tTitle').value = '';
+    saveLocal();
+    toast('Test scheduled!');
+  }
+
+  function renderAll() {
+    document.getElementById('statStudents').textContent = students.length;
+    document.getElementById('statQuestions').textContent = questions.length;
+    document.getElementById('statTests').textContent = scheduled.length;
+    document.getElementById('statAttempts').textContent = attempts.length;
+
+    document.getElementById('studentsTableBody').innerHTML = students.map(s => {
+      const attCount = attempts.filter(a => a.student_id === s.student_id).length;
+      return `<tr>
+        <td class="p-3 font-mono font-semibold text-navy">${s.student_id}</td>
+        <td class="p-3">${s.name}</td>
+        <td class="p-3 font-mono text-slate-600">${s.password}</td>
+        <td class="p-3">${attCount}</td>
+        <td class="p-3 text-right">
+          <button onclick="navigator.clipboard.writeText('ID: ${s.student_id}\\nPass: ${s.password}');toast('Copied!')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 mr-1">Copy</button>
+          <button onclick="deleteStudent('${s.student_id}')" class="text-xs px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('questionsTableBody').innerHTML = questions.map((q, idx) => `<tr>
+      <td class="p-3 font-medium text-navy">${q.subject}</td>
+      <td class="p-3 max-w-md truncate">${q.question}</td>
+      <td class="p-3">${q.image_url ? `<a href="${q.image_url}" target="_blank" class="text-emerald-600 underline text-xs">View</a>` : '<span class="text-slate-400 text-xs">None</span>'}</td>
+      <td class="p-3 text-right">
+        <button onclick="deleteQuestion(${idx})" class="text-xs px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
+      </td>
+    </tr>`).join('');
+
+    document.getElementById('testsList').innerHTML = scheduled.map(t => `
+      <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center">
+        <div>
+          <p class="font-semibold text-navy">${t.title}</p>
+          <p class="text-xs text-slate-500">${new Date(t.start_time).toLocaleString()} • ${t.duration_minutes} mins</p>
+        </div>
+      </div>`).join('');
+  }
+
+  // Load saved settings into inputs
+  document.getElementById('setAppName').value = settings.appName || 'Neet Micro Learning';
+  document.getElementById('setExamDate').value = settings.examDate || '2027-05-02T14:00';
+  document.getElementById('setAdminPass').value = settings.adminPasscode || '';
+  document.getElementById('setSupaUrl').value = settings.supabaseUrl || '';
+  document.getElementById('setSupaKey').value = settings.supabaseAnonKey || '';
+
+  initSupabase();
+  updateCountdown();
+  renderAll();
+  setInterval(updateCountdown, 60000);
+</script>
 </body>
 </html>
