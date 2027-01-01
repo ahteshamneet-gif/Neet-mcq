@@ -3,180 +3,284 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neet Micro Learning — Admin Portal</title>
+  <title>Neet Micro Learning — Admin & Muse Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #0F172A; }
-    .bg-navy { background-color: #0F2942; }
-    .text-navy { color: #0F2942; }
-    .border-navy { border-color: #0F2942; }
-    .tab-active { background: #1E3A5F; color: #FFFFFF; }
+    :root { --navy: #0F2942; --navy-light: #1E3A5F; --bg: #F8FAFC; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #0F172A; overflow-x: hidden; }
+    .bg-navy { background-color: var(--navy); }
+    .text-navy { color: var(--navy); }
+
+    /* Smooth animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-panel { animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-modal { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .card-smooth {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(15, 41, 66, 0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .card-smooth:hover { box-shadow: 0 8px 24px -6px rgba(15, 41, 66, 0.08); }
+    .nav-btn { transition: all 0.18s ease; }
+    .nav-btn.active { background: #1E3A5F; color: #FFFFFF; box-shadow: inset 3px 0 0 #10B981; }
+    .btn-press { transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.18s ease; }
+    .btn-press:active { transform: scale(0.97); }
+    .progress-bar { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Toast */
+    #toast { transition: opacity 0.25s ease, transform 0.25s ease; }
+    #toast.hidden-toast { opacity: 0; transform: translateY(16px); pointer-events: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
 
   <!-- Sidebar -->
-  <aside class="w-full md:w-64 bg-navy text-slate-200 flex flex-col shrink-0">
-    <div class="p-5 border-b border-slate-700/60">
+  <aside class="w-full md:w-64 bg-navy text-slate-200 flex flex-col shrink-0 shadow-xl z-20">
+    <div class="p-5 border-b border-white/10">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-emerald-500 text-white font-bold flex items-center justify-center text-lg">N</div>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-extrabold flex items-center justify-center text-lg shadow-lg">N</div>
         <div>
-          <h1 class="font-bold text-white leading-tight">Neet Micro Learning</h1>
-          <p class="text-xs text-slate-400">Admin & Muse Portal</p>
+          <h1 class="font-bold text-white leading-tight tracking-tight">Neet Micro Learning</h1>
+          <p class="text-[11px] text-emerald-300/90 font-medium">Admin & Muse Portal</p>
         </div>
       </div>
     </div>
+
     <nav class="p-3 space-y-1 flex-1" id="navMenu">
-      <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn tab-active w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Overview Dashboard</button>
-      <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Students & ID Gen</button>
-      <button onclick="switchTab('questions')" data-tab="questions" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Question Bank</button>
-      <button onclick="switchTab('tests')" data-tab="tests" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Scheduled Tests</button>
-      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/70 transition">Settings & Cloud</button>
+      <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
+        <span>📊</span><span>Overview Dashboard</span>
+      </button>
+      <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
+        <span>👥</span><span>Students & ID Gen</span>
+      </button>
+      <button onclick="switchTab('questions')" data-tab="questions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
+        <span>📚</span><span>Question Bank</span>
+      </button>
+      <button onclick="switchTab('bulk')" data-tab="bulk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
+        <span>⚡</span><span>Bulk Import / Export</span>
+      </button>
+      <button onclick="switchTab('tests')" data-tab="tests" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
+        <span>🗓️</span><span>Scheduled Tests</span>
+      </button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10">
+        <span>⚙️</span><span>Settings & Cloud</span>
+      </button>
     </nav>
-    <div class="p-4 border-t border-slate-700/60 text-xs space-y-2">
-      <div class="flex justify-between">
-        <span class="text-slate-400">NEET Countdown</span>
-        <span class="font-semibold text-emerald-400" id="sideCountdown">--d</span>
+
+    <div class="p-4 border-t border-white/10 text-xs space-y-2.5 bg-black/10">
+      <div class="flex justify-between items-center">
+        <span class="text-slate-400">NEET 2027</span>
+        <span class="font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full" id="sideCountdown">--d</span>
       </div>
       <div id="supaStatusBadge" class="flex items-center gap-2 text-amber-300">
-        <span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Local Mode</span>
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Local Mode</span>
       </div>
-      <a href="index.html" target="_blank" class="block text-center mt-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition">Open Student Portal</a>
+      <div id="autoSyncIndicator" class="text-[11px] text-slate-400 hidden">Syncing to Supabase...</div>
+      <a href="index.html" target="_blank" class="btn-press block text-center mt-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold">Open Student Portal ↗</a>
     </div>
   </aside>
 
   <!-- Main Content -->
   <main class="flex-1 p-5 md:p-8 overflow-y-auto">
-    <!-- Toast -->
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"></div>
+    <div id="toast" class="hidden-toast fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-semibold flex items-center gap-2"></div>
 
     <!-- OVERVIEW TAB -->
-    <section id="tab-overview" class="tab-panel space-y-6">
-      <div class="flex justify-between items-center">
+    <section id="tab-overview" class="tab-panel animate-panel space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 class="text-2xl font-bold text-navy">Overview Dashboard</h2>
-          <p class="text-sm text-slate-500">Live snapshot of Neet Micro Learning portal.</p>
+          <h2 class="text-2xl font-bold text-navy tracking-tight">Overview Dashboard</h2>
+          <p class="text-sm text-slate-500">Live auto-synced analytics for Neet Micro Learning.</p>
         </div>
-        <button onclick="syncFromSupabase()" class="px-4 py-2 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90">Refresh Data</button>
+        <button onclick="syncFromSupabase()" class="btn-press px-4 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold shadow-sm hover:opacity-90">↻ Sync from Cloud</button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-xl border border-slate-200">
-          <p class="text-xs font-medium text-slate-500 uppercase">Total Students</p>
-          <p class="text-3xl font-bold text-navy mt-2" id="statStudents">0</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="card-smooth p-5">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Students</p>
+          <p class="text-3xl font-extrabold text-navy mt-2" id="statStudents">0</p>
         </div>
-        <div class="bg-white p-5 rounded-xl border border-slate-200">
-          <p class="text-xs font-medium text-slate-500 uppercase">Question Bank</p>
-          <p class="text-3xl font-bold text-emerald-600 mt-2" id="statQuestions">0</p>
+        <div class="card-smooth p-5">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Question Bank</p>
+          <p class="text-3xl font-extrabold text-emerald-600 mt-2" id="statQuestions">0</p>
         </div>
-        <div class="bg-white p-5 rounded-xl border border-slate-200">
-          <p class="text-xs font-medium text-slate-500 uppercase">Scheduled Tests</p>
-          <p class="text-3xl font-bold text-amber-600 mt-2" id="statTests">0</p>
+        <div class="card-smooth p-5">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Scheduled Tests</p>
+          <p class="text-3xl font-extrabold text-amber-600 mt-2" id="statTests">0</p>
         </div>
-        <div class="bg-white p-5 rounded-xl border border-slate-200">
-          <p class="text-xs font-medium text-slate-500 uppercase">Total Attempts</p>
-          <p class="text-3xl font-bold text-indigo-600 mt-2" id="statAttempts">0</p>
+        <div class="card-smooth p-5">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Attempts</p>
+          <p class="text-3xl font-extrabold text-indigo-600 mt-2" id="statAttempts">0</p>
         </div>
+      </div>
+
+      <div class="card-smooth p-6 space-y-4">
+        <h3 class="font-bold text-navy">Subject-wise Question Coverage</h3>
+        <div id="subjectBars" class="space-y-3"></div>
       </div>
     </section>
 
     <!-- STUDENTS TAB -->
     <section id="tab-students" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-navy">Students & ID Generator</h2>
-      <div class="bg-white p-5 rounded-xl border border-slate-200">
-        <h3 class="font-semibold text-navy mb-4">Add / Generate New Student</h3>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <input id="stuName" type="text" placeholder="Student Name" class="px-3 py-2 border rounded-lg text-sm" />
-          <input id="stuId" type="text" placeholder="ID (e.g. NML27-1010)" class="px-3 py-2 border rounded-lg text-sm" />
-          <input id="stuPass" type="text" placeholder="Password" class="px-3 py-2 border rounded-lg text-sm" />
+      <div>
+        <h2 class="text-2xl font-bold text-navy tracking-tight">Students & ID Generator</h2>
+        <p class="text-sm text-slate-500">Every new student automatically uploads to Supabase.</p>
+      </div>
+
+      <div class="card-smooth p-6">
+        <h3 class="font-semibold text-navy mb-4">Generate & Add New Student</h3>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+          <input id="stuName" type="text" placeholder="Student Full Name" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <input id="stuId" type="text" placeholder="ID (e.g. NML27-1010)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <input id="stuPass" type="text" placeholder="Password" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <input id="stuTarget" type="number" value="650" placeholder="Target /720" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
           <div class="flex gap-2">
-            <button onclick="generateStudentCreds()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-medium">Auto Gen</button>
-            <button onclick="addStudent()" class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">Add Student</button>
+            <button onclick="generateStudentCreds()" class="btn-press px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-navy">Auto</button>
+            <button onclick="addStudent()" class="btn-press flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Add</button>
           </div>
         </div>
       </div>
-      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+
+      <div class="card-smooth overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50 border-b text-slate-600">
+          <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
             <tr>
-              <th class="p-3">Student ID</th>
-              <th class="p-3">Name</th>
-              <th class="p-3">Password</th>
-              <th class="p-3">Attempts</th>
-              <th class="p-3 text-right">Actions</th>
+              <th class="p-4">Student ID</th>
+              <th class="p-4">Name</th>
+              <th class="p-4">Password</th>
+              <th class="p-4">Attempts</th>
+              <th class="p-4">Avg Score</th>
+              <th class="p-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody id="studentsTableBody" class="divide-y"></tbody>
+          <tbody id="studentsTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
     <!-- QUESTIONS TAB -->
     <section id="tab-questions" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-navy">Question Bank (Image Support via Vercel API)</h2>
-      <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <select id="qSubject" class="px-3 py-2 border rounded-lg text-sm">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-2xl font-bold text-navy tracking-tight">Question Bank</h2>
+          <p class="text-sm text-slate-500">Create, edit, attach GitHub diagrams securely — auto-saved to Supabase.</p>
+        </div>
+        <button id="cancelEditBtn" onclick="resetQuestionForm()" class="hidden btn-press px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold">Cancel Edit</button>
+      </div>
+
+      <div class="card-smooth p-6 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <select id="qSubject" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
             <option value="Physics">Physics</option>
             <option value="Chemistry">Chemistry</option>
             <option value="Botany">Botany</option>
             <option value="Zoology">Zoology</option>
           </select>
-          <input id="qTopic" type="text" placeholder="Topic (e.g. Genetics, Optics)" class="px-3 py-2 border rounded-lg text-sm" />
-          <select id="qDifficulty" class="px-3 py-2 border rounded-lg text-sm">
+          <input id="qTopic" type="text" placeholder="Topic (e.g. Genetics, Optics)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+          <select id="qType" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+            <option value="MCQ">MCQ</option>
+            <option value="Assertion-Reason">Assertion-Reason</option>
+            <option value="Statement">Statement I/II</option>
+            <option value="Match">Match the Following</option>
+          </select>
+          <select id="qDifficulty" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
             <option value="Easy">Easy</option>
             <option value="Medium" selected>Medium</option>
             <option value="Hard">Hard</option>
           </select>
         </div>
-        <textarea id="qText" rows="3" placeholder="Enter question text..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+
+        <textarea id="qText" rows="3" placeholder="Enter question prompt..." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input id="qOpt0" type="text" placeholder="Option A" class="px-3 py-2 border rounded-lg text-sm" />
-          <input id="qOpt1" type="text" placeholder="Option B" class="px-3 py-2 border rounded-lg text-sm" />
-          <input id="qOpt2" type="text" placeholder="Option C" class="px-3 py-2 border rounded-lg text-sm" />
-          <input id="qOpt3" type="text" placeholder="Option D" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="qOpt0" type="text" placeholder="Option A" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+          <input id="qOpt1" type="text" placeholder="Option B" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+          <input id="qOpt2" type="text" placeholder="Option C" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+          <input id="qOpt3" type="text" placeholder="Option D" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <select id="qCorrect" class="px-3 py-2 border rounded-lg text-sm">
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <select id="qCorrect" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
             <option value="0">Correct: Option A</option>
             <option value="1">Correct: Option B</option>
             <option value="2">Correct: Option C</option>
             <option value="3">Correct: Option D</option>
           </select>
-          <input id="qExplanation" type="text" placeholder="Explanation (optional)" class="px-3 py-2 border rounded-lg text-sm" />
+          <input id="qExplanation" type="text" placeholder="Explanation / Solution" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+          <input id="qHint" type="text" placeholder="Admin-only Hint (optional)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
         </div>
-        <!-- Secure GitHub Image Upload via Vercel /api/upload-image -->
-        <div class="flex flex-col md:flex-row gap-3 items-center bg-slate-50 p-3 rounded-lg border border-dashed border-slate-300">
-          <input id="qImageFile" type="file" accept="image/*" class="text-sm" />
-          <button type="button" onclick="handleImageUpload()" class="px-4 py-2 rounded-lg bg-navy text-white text-xs font-medium hover:opacity-90">Upload Image to GitHub (Secure)</button>
-          <input id="qImageUrl" type="text" placeholder="Uploaded Image URL will appear here" class="flex-1 w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
+
+        <!-- Secure GitHub Upload via Vercel /api/upload-image -->
+        <div class="flex flex-col md:flex-row gap-3 items-center bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300">
+          <input id="qImageFile" type="file" accept="image/*" class="text-xs text-slate-600" />
+          <button type="button" onclick="handleImageUpload()" class="btn-press px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90 shrink-0">Upload Image Securely</button>
+          <input id="qImageUrl" type="text" placeholder="Image URL (auto-filled after upload)" class="flex-1 w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white" />
         </div>
-        <button onclick="addQuestion()" class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">Save Question</button>
+        <div id="imgPreviewWrap" class="hidden"><img id="imgPreview" class="max-h-40 rounded-xl border border-slate-200" /></div>
+
+        <button id="saveQBtn" onclick="saveQuestion()" class="btn-press px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Save & Auto-Sync Question</button>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+      <div class="flex gap-3">
+        <input id="qSearch" oninput="renderQuestions()" type="text" placeholder="Search questions or topics..." class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm" />
+        <select id="qFilterSub" onchange="renderQuestions()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm">
+          <option value="All">All Subjects</option>
+          <option value="Physics">Physics</option>
+          <option value="Chemistry">Chemistry</option>
+          <option value="Botany">Botany</option>
+          <option value="Zoology">Zoology</option>
+        </select>
+      </div>
+
+      <div class="card-smooth overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50 border-b text-slate-600">
+          <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
             <tr>
-              <th class="p-3">Subject</th>
-              <th class="p-3">Question</th>
-              <th class="p-3">Image</th>
-              <th class="p-3 text-right">Action</th>
+              <th class="p-4">Subject & Topic</th>
+              <th class="p-4">Question</th>
+              <th class="p-4">Media</th>
+              <th class="p-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody id="questionsTableBody" class="divide-y"></tbody>
+          <tbody id="questionsTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- BULK IMPORT / EXPORT TAB -->
+    <section id="tab-bulk" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-navy tracking-tight">Bulk Import / Export</h2>
+        <p class="text-sm text-slate-500">Paste a JSON array of questions — imported rows automatically upload to Supabase.</p>
+      </div>
+      <div class="card-smooth p-6 space-y-4">
+        <textarea id="bulkJson" rows="8" placeholder='[{"subject":"Botany","topic":"Cell","question":"Powerhouse of cell?","options":["Nucleus","Mitochondria","Ribosome","Golgi"],"correct_index":1,"explanation":"ATP synthesis happens here."}]' class="w-full p-4 border border-slate-200 rounded-xl font-mono text-xs bg-slate-50"></textarea>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="importBulkJson()" class="btn-press px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Validate, Import & Auto-Sync</button>
+          <button onclick="exportJson()" class="btn-press px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">Download Bank (.json)</button>
+        </div>
       </div>
     </section>
 
     <!-- SCHEDULED TESTS TAB -->
     <section id="tab-tests" class="tab-panel hidden space-y-6">
-      <h2 class="text-2xl font-bold text-navy">Scheduled Tests</h2>
-      <div class="bg-white p-5 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
-        <input id="tTitle" type="text" placeholder="Test Title (e.g. Grand Mock #1)" class="px-3 py-2 border rounded-lg text-sm" />
-        <input id="tStart" type="datetime-local" class="px-3 py-2 border rounded-lg text-sm" />
-        <input id="tDuration" type="number" value="180" placeholder="Minutes" class="px-3 py-2 border rounded-lg text-sm" />
-        <button onclick="addScheduledTest()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Schedule Test</button>
+      <h2 class="text-2xl font-bold text-navy tracking-tight">Scheduled Tests</h2>
+      <div class="card-smooth p-6 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input id="tTitle" type="text" placeholder="Test Title (e.g. Grand Mock #1)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+        <input id="tStart" type="datetime-local" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+        <input id="tDuration" type="number" value="180" placeholder="Minutes" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+        <button onclick="addScheduledTest()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Schedule & Sync</button>
       </div>
       <div id="testsList" class="space-y-3"></div>
     </section>
@@ -185,53 +289,68 @@
     <section id="tab-settings" class="tab-panel hidden space-y-6">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="text-2xl font-bold text-navy">Settings & Cloud Connections</h2>
-          <p class="text-sm text-slate-500">GitHub PAT is safely stored in Vercel Environment Variables (`GITHUB_PAT`).</p>
+          <h2 class="text-2xl font-bold text-navy tracking-tight">Settings & Cloud Connections</h2>
+          <p class="text-sm text-slate-500">GitHub PAT stays securely in Vercel Environment Variables (`GITHUB_PAT`).</p>
         </div>
-        <button onclick="saveSettings()" class="px-5 py-2.5 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90">Save All Settings</button>
+        <button onclick="saveSettings()" class="btn-press px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90 shadow-sm">Save All Settings</button>
       </div>
 
-      <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
-        <h3 class="font-semibold text-navy">General & Security</h3>
+      <div class="card-smooth p-6 space-y-4">
+        <h3 class="font-bold text-navy">General & Security</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="text-xs font-medium text-slate-500">Portal Name</label>
-            <input id="setAppName" type="text" value="Neet Micro Learning" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            <label class="text-xs font-semibold text-slate-500">Portal Name</label>
+            <input id="setAppName" type="text" value="Neet Micro Learning" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500">NEET 2027 Target Date</label>
-            <input id="setExamDate" type="datetime-local" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            <label class="text-xs font-semibold text-slate-500">NEET 2027 Target Date</label>
+            <input id="setExamDate" type="datetime-local" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500">Admin Passcode (matches Vercel ADMIN_PASSCODE)</label>
-            <input id="setAdminPass" type="password" placeholder="Enter passcode" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            <label class="text-xs font-semibold text-slate-500">Admin Passcode (Vercel ADMIN_PASSCODE)</label>
+            <input id="setAdminPass" type="password" placeholder="Enter passcode" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
           </div>
         </div>
       </div>
 
-      <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
-        <h3 class="font-semibold text-navy">Supabase Database Sync</h3>
+      <div class="card-smooth p-6 space-y-4">
+        <h3 class="font-bold text-navy">Supabase Database Sync</h3>
+        <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">Use your <strong>public anon / publishable key</strong> (`eyJ...` or `sb_publishable_...`). Never paste the `secret` / `service_role` key here.</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="text-xs font-medium text-slate-500">Supabase Project URL</label>
-            <input id="setSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            <label class="text-xs font-semibold text-slate-500">Supabase Project URL</label>
+            <input id="setSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500">Supabase Anon Key</label>
-            <input id="setSupaKey" type="password" placeholder="eyJhbGci..." class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            <label class="text-xs font-semibold text-slate-500">Supabase Anon Key</label>
+            <input id="setSupaKey" type="password" placeholder="eyJhbGci... or sb_publishable_..." class="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
           </div>
         </div>
         <div class="flex flex-wrap gap-3">
-          <button onclick="testSupabase()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-50">Test Connection</button>
-          <button onclick="pushToSupabase()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Push Local Data to Supabase</button>
-          <button onclick="syncFromSupabase()" class="px-4 py-2 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90">Pull from Supabase</button>
+          <button onclick="testSupabase()" class="btn-press px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold hover:bg-slate-50">Test Connection</button>
+          <button onclick="pushAllLocalToSupabase()" class="btn-press px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Force Push All Local Data</button>
+          <button onclick="syncFromSupabase()" class="btn-press px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">Pull from Supabase</button>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- STUDENT ANALYTICS MODAL -->
+  <div id="analyticsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="animate-modal bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <h3 class="text-xl font-bold text-navy" id="modStuName">Student Name</h3>
+          <p class="text-xs font-mono text-slate-500" id="modStuId">ID</p>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <div id="modStuStats" class="grid grid-cols-3 gap-3 text-center"></div>
+      <div class="max-h-60 overflow-y-auto space-y-2" id="modStuHistory"></div>
+    </div>
+  </div>
+
 <script>
-  // Shared localStorage keys
   const KEYS = {
     settings: 'neet27_settings',
     students: 'neet27_students',
@@ -241,36 +360,42 @@
   };
 
   let settings = JSON.parse(localStorage.getItem(KEYS.settings) || '{}');
-  let students = JSON.parse(localStorage.getItem(KEYS.students) || '[{"student_id":"NEET27-1001","password":"neet2027","name":"Aarav Sharma"}]');
+  let students = JSON.parse(localStorage.getItem(KEYS.students) || '[{"student_id":"NEET27-1001","password":"neet2027","name":"Aarav Sharma","target_score":660}]');
   let questions = JSON.parse(localStorage.getItem(KEYS.questions) || '[]');
   let scheduled = JSON.parse(localStorage.getItem(KEYS.scheduled) || '[]');
   let attempts = JSON.parse(localStorage.getItem(KEYS.attempts) || '[]');
   let supaClient = null;
+  let editingIdx = -1;
 
   function toast(msg, type = 'success') {
     const el = document.getElementById('toast');
     el.textContent = msg;
-    el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 3200);
+    el.className = `fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-semibold ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
+    clearTimeout(window._t);
+    window._t = setTimeout(() => el.classList.add('hidden-toast'), 3200);
+  }
+
+  function showSyncing(on) {
+    document.getElementById('autoSyncIndicator').classList.toggle('hidden', !on);
   }
 
   function initSupabase() {
     if (settings.supabaseUrl && settings.supabaseAnonKey) {
       try {
         supaClient = window.supabase.createClient(settings.supabaseUrl.trim(), settings.supabaseAnonKey.trim());
-        document.getElementById('supaStatusBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="text-emerald-300">Supabase Connected</span>`;
-      } catch (e) {
-        supaClient = null;
-      }
+        document.getElementById('supaStatusBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="text-emerald-300 font-semibold">Auto-Sync Live</span>`;
+      } catch (e) { supaClient = null; }
     }
   }
 
   function switchTab(tab) {
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-    document.getElementById(`tab-${tab}`).classList.remove('hidden');
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
-    document.querySelector(`[data-tab="${tab}"]`).classList.add('tab-active');
+    document.querySelectorAll('.tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('animate-panel'); });
+    const panel = document.getElementById(`tab-${tab}`);
+    panel.classList.remove('hidden');
+    void panel.offsetWidth; // trigger reflow for smooth animation
+    panel.classList.add('animate-panel');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
   }
 
   function saveLocal() {
@@ -284,7 +409,7 @@
 
   function updateCountdown() {
     const target = new Date(settings.examDate || '2027-05-02T14:00:00');
-    const days = Math.max(0, Math.floor((target - new Date()) / (1000 * 60 * 60 * 24)));
+    const days = Math.max(0, Math.floor((target - new Date()) / 86400000));
     document.getElementById('sideCountdown').textContent = `${days}d`;
   }
 
@@ -297,106 +422,87 @@
     saveLocal();
     initSupabase();
     updateCountdown();
-    toast('Settings saved successfully!');
+    toast('Settings saved! Auto-sync ready.');
   }
 
   async function testSupabase() {
-    if (!settings.supabaseUrl || !settings.supabaseAnonKey) {
-      return toast('Enter Supabase URL & Anon Key and click Save first.', 'warn');
-    }
+    if (!settings.supabaseUrl || !settings.supabaseAnonKey) return toast('Save Supabase URL & Anon Key first.', 'warn');
     initSupabase();
     const { error } = await supaClient.from('neet_students').select('student_id').limit(1);
     if (error) return toast(`Connection failed: ${error.message}`, 'error');
-    toast('Supabase connection verified!');
+    toast('Supabase connected successfully!');
   }
 
-  async function pushToSupabase() {
+  async function pushAllLocalToSupabase() {
     if (!supaClient) return toast('Connect Supabase in Settings first.', 'warn');
+    showSyncing(true);
     try {
       for (const s of students) {
-        await supaClient.from('neet_students').upsert({
-          student_id: s.student_id,
-          password: s.password,
-          name: s.name
-        }, { onConflict: 'student_id' });
+        await supaClient.from('neet_students').upsert({ student_id: s.student_id, password: s.password, name: s.name, target_score: s.target_score || 650 }, { onConflict: 'student_id' });
       }
       for (const q of questions) {
-        if (!q._synced) {
-          const { error } = await supaClient.from('neet_questions').insert({
-            subject: q.subject,
-            topic: q.topic || 'General',
-            question: q.question,
-            options: q.options,
-            correct_index: q.correct_index,
-            explanation: q.explanation || '',
-            image_url: q.image_url || null,
-            difficulty: q.difficulty || 'Medium'
-          });
-          if (!error) q._synced = true;
+        if (!q.id) {
+          const { data } = await supaClient.from('neet_questions').insert({
+            subject: q.subject, topic: q.topic || 'General', question_type: q.question_type || 'MCQ',
+            question: q.question, options: q.options, correct_index: q.correct_index,
+            explanation: q.explanation || '', hint: q.hint || '', image_url: q.image_url || null, difficulty: q.difficulty || 'Medium'
+          }).select().single();
+          if (data) q.id = data.id;
         }
       }
       saveLocal();
-      toast('Local data pushed to Supabase!');
-    } catch (e) {
-      toast('Push failed: ' + e.message, 'error');
-    }
+      toast('All local data pushed to Supabase!');
+    } catch (e) { toast('Push error: ' + e.message, 'error'); }
+    showSyncing(false);
   }
 
   async function syncFromSupabase() {
     if (!supaClient) return toast('Connect Supabase in Settings first.', 'warn');
+    showSyncing(true);
     try {
       const [sRes, qRes, tRes, aRes] = await Promise.all([
         supaClient.from('neet_students').select('*'),
-        supaClient.from('neet_questions').select('*'),
-        supaClient.from('neet_scheduled_tests').select('*'),
-        supaClient.from('neet_attempts').select('*')
+        supaClient.from('neet_questions').select('*').order('created_at', { ascending: false }),
+        supaClient.from('neet_scheduled_tests').select('*').order('start_time', { ascending: false }),
+        supaClient.from('neet_attempts').select('*').order('submitted_at', { ascending: false })
       ]);
       if (sRes.data) students = sRes.data;
-      if (qRes.data) questions = qRes.data.map(q => ({ ...q, _synced: true }));
+      if (qRes.data) questions = qRes.data;
       if (tRes.data) scheduled = tRes.data;
       if (aRes.data) attempts = aRes.data;
       saveLocal();
-      toast('Data pulled from Supabase!');
-    } catch (e) {
-      toast('Pull failed: ' + e.message, 'error');
-    }
+      toast('Synced latest data from Supabase!');
+    } catch (e) { toast('Sync error: ' + e.message, 'error'); }
+    showSyncing(false);
   }
 
-  // SECURE Image Upload via Vercel Serverless API (/api/upload-image)
+  // Secure image upload via Vercel /api/upload-image
   async function handleImageUpload() {
-    const fileInput = document.getElementById('qImageFile');
-    const file = fileInput.files[0];
-    if (!file) return toast('Please choose an image file first.', 'warn');
-
+    const file = document.getElementById('qImageFile').files[0];
+    if (!file) return toast('Select an image file first.', 'warn');
     const reader = new FileReader();
     reader.onload = async () => {
       try {
-        const base64Content = reader.result.split(',')[1];
+        showSyncing(true);
         const res = await fetch('/api/upload-image', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-key': settings.adminPasscode || ''
-          },
-          body: JSON.stringify({
-            filename: file.name,
-            contentBase64: base64Content
-          })
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': settings.adminPasscode || '' },
+          body: JSON.stringify({ filename: file.name, contentBase64: reader.result.split(',')[1] })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
         document.getElementById('qImageUrl').value = data.url;
+        document.getElementById('imgPreview').src = data.url;
+        document.getElementById('imgPreviewWrap').classList.remove('hidden');
         toast('Image uploaded securely to GitHub!');
-      } catch (err) {
-        toast('Upload error: ' + err.message, 'error');
-      }
+      } catch (err) { toast('Upload failed: ' + err.message, 'error'); }
+      showSyncing(false);
     };
     reader.readAsDataURL(file);
   }
 
   function generateStudentCreds() {
-    const num = Math.floor(1000 + Math.random() * 9000);
-    document.getElementById('stuId').value = `NML27-${num}`;
+    document.getElementById('stuId').value = `NML27-${Math.floor(1000 + Math.random() * 9000)}`;
     document.getElementById('stuPass').value = `neet${Math.floor(1000 + Math.random() * 9000)}`;
   }
 
@@ -404,79 +510,197 @@
     const name = document.getElementById('stuName').value.trim();
     const student_id = document.getElementById('stuId').value.trim();
     const password = document.getElementById('stuPass').value.trim();
-    if (!name || !student_id || !password) return toast('Fill all student fields.', 'warn');
+    const target_score = parseInt(document.getElementById('stuTarget').value, 10) || 650;
+    if (!name || !student_id || !password) return toast('Fill Name, ID & Password.', 'warn');
 
-    students.unshift({ student_id, password, name });
-    if (supaClient) {
-      await supaClient.from('neet_students').upsert({ student_id, password, name }, { onConflict: 'student_id' });
-    }
-    document.getElementById('stuName').value = '';
-    document.getElementById('stuId').value = '';
-    document.getElementById('stuPass').value = '';
+    const stu = { student_id, password, name, target_score };
+    students.unshift(stu);
     saveLocal();
-    toast(`Added ${student_id}`);
+    if (supaClient) {
+      showSyncing(true);
+      await supaClient.from('neet_students').upsert(stu, { onConflict: 'student_id' });
+      showSyncing(false);
+    }
+    ['stuName', 'stuId', 'stuPass'].forEach(id => document.getElementById(id).value = '');
+    toast(`Added & synced ${student_id}`);
   }
 
   async function deleteStudent(sid) {
     students = students.filter(s => s.student_id !== sid);
-    if (supaClient) await supaClient.from('neet_students').delete().eq('student_id', sid);
     saveLocal();
+    if (supaClient) {
+      showSyncing(true);
+      await supaClient.from('neet_students').delete().eq('student_id', sid);
+      showSyncing(false);
+    }
     toast('Student removed');
   }
 
-  async function addQuestion() {
+  function openAnalytics(sid) {
+    const s = students.find(x => x.student_id === sid);
+    const list = attempts.filter(a => a.student_id === sid);
+    document.getElementById('modStuName').textContent = s ? s.name : sid;
+    document.getElementById('modStuId').textContent = sid;
+    const avg = list.length ? Math.round(list.reduce((acc, a) => acc + (a.accuracy || 0), 0) / list.length) : 0;
+    const best = list.length ? Math.max(...list.map(a => a.raw_score || 0)) : 0;
+    document.getElementById('modStuStats').innerHTML = `
+      <div class="bg-slate-50 p-3 rounded-xl"><p class="text-xs text-slate-500">Attempts</p><p class="text-xl font-bold text-navy">${list.length}</p></div>
+      <div class="bg-emerald-50 p-3 rounded-xl"><p class="text-xs text-emerald-700">Avg Acc</p><p class="text-xl font-bold text-emerald-700">${avg}%</p></div>
+      <div class="bg-indigo-50 p-3 rounded-xl"><p class="text-xs text-indigo-700">Best Score</p><p class="text-xl font-bold text-indigo-700">${best}</p></div>`;
+    document.getElementById('modStuHistory').innerHTML = list.length
+      ? list.map(a => `<div class="p-3 bg-slate-50 rounded-xl flex justify-between text-xs"><span class="font-medium">${a.test_title}</span><span class="font-bold text-emerald-700">${a.raw_score} marks (${a.accuracy}%)</span></div>`).join('')
+      : '<p class="text-xs text-slate-400 text-center py-4">No test attempts yet.</p>';
+    document.getElementById('analyticsModal').classList.remove('hidden');
+  }
+  function closeModal() { document.getElementById('analyticsModal').classList.add('hidden'); }
+
+  async function saveQuestion() {
     const q = {
       subject: document.getElementById('qSubject').value,
       topic: document.getElementById('qTopic').value.trim() || 'General',
+      question_type: document.getElementById('qType').value,
       difficulty: document.getElementById('qDifficulty').value,
       question: document.getElementById('qText').value.trim(),
-      options: [
-        document.getElementById('qOpt0').value.trim(),
-        document.getElementById('qOpt1').value.trim(),
-        document.getElementById('qOpt2').value.trim(),
-        document.getElementById('qOpt3').value.trim()
-      ],
+      options: [0, 1, 2, 3].map(i => document.getElementById(`qOpt${i}`).value.trim()),
       correct_index: parseInt(document.getElementById('qCorrect').value, 10),
       explanation: document.getElementById('qExplanation').value.trim(),
+      hint: document.getElementById('qHint').value.trim(),
       image_url: document.getElementById('qImageUrl').value.trim() || null
     };
-    if (!q.question || q.options.some(o => !o)) return toast('Complete question and all 4 options.', 'warn');
+    if (!q.question || q.options.some(o => !o)) return toast('Enter question & all 4 options.', 'warn');
 
-    if (supaClient) {
-      const { data, error } = await supaClient.from('neet_questions').insert(q).select().single();
-      if (error) return toast('Supabase error: ' + error.message, 'error');
-      q.id = data.id;
-      q._synced = true;
+    showSyncing(true);
+    if (editingIdx >= 0) {
+      const existing = questions[editingIdx];
+      q.id = existing.id;
+      questions[editingIdx] = q;
+      if (supaClient && q.id) await supaClient.from('neet_questions').update(q).eq('id', q.id);
+      toast('Question updated & auto-synced!');
+    } else {
+      if (supaClient) {
+        const { data, error } = await supaClient.from('neet_questions').insert(q).select().single();
+        if (error) { showSyncing(false); return toast('Supabase error: ' + error.message, 'error'); }
+        if (data) q.id = data.id;
+      }
+      questions.unshift(q);
+      toast('Question saved & auto-synced!');
     }
-    questions.unshift(q);
-    ['qText', 'qOpt0', 'qOpt1', 'qOpt2', 'qOpt3', 'qExplanation', 'qImageUrl'].forEach(id => document.getElementById(id).value = '');
+    showSyncing(false);
+    resetQuestionForm();
     saveLocal();
-    toast('Question added!');
+  }
+
+  function editQuestion(idx) {
+    const q = questions[idx];
+    editingIdx = idx;
+    document.getElementById('qSubject').value = q.subject;
+    document.getElementById('qTopic').value = q.topic || '';
+    document.getElementById('qType').value = q.question_type || 'MCQ';
+    document.getElementById('qDifficulty').value = q.difficulty || 'Medium';
+    document.getElementById('qText').value = q.question;
+    (q.options || []).forEach((o, i) => document.getElementById(`qOpt${i}`).value = o);
+    document.getElementById('qCorrect').value = q.correct_index;
+    document.getElementById('qExplanation').value = q.explanation || '';
+    document.getElementById('qHint').value = q.hint || '';
+    document.getElementById('qImageUrl').value = q.image_url || '';
+    if (q.image_url) {
+      document.getElementById('imgPreview').src = q.image_url;
+      document.getElementById('imgPreviewWrap').classList.remove('hidden');
+    }
+    document.getElementById('saveQBtn').textContent = 'Update & Auto-Sync Question';
+    document.getElementById('cancelEditBtn').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetQuestionForm() {
+    editingIdx = -1;
+    ['qTopic', 'qText', 'qOpt0', 'qOpt1', 'qOpt2', 'qOpt3', 'qExplanation', 'qHint', 'qImageUrl'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('imgPreviewWrap').classList.add('hidden');
+    document.getElementById('saveQBtn').textContent = 'Save & Auto-Sync Question';
+    document.getElementById('cancelEditBtn').classList.add('hidden');
   }
 
   async function deleteQuestion(idx) {
     const q = questions[idx];
-    if (supaClient && q.id) await supaClient.from('neet_questions').delete().eq('id', q.id);
     questions.splice(idx, 1);
     saveLocal();
+    if (supaClient && q.id) {
+      showSyncing(true);
+      await supaClient.from('neet_questions').delete().eq('id', q.id);
+      showSyncing(false);
+    }
     toast('Question deleted');
+  }
+
+  async function importBulkJson() {
+    try {
+      const arr = JSON.parse(document.getElementById('bulkJson').value.trim());
+      if (!Array.isArray(arr)) throw new Error('Must be a JSON array');
+      showSyncing(true);
+      let count = 0;
+      for (const item of arr) {
+        if (!item.question || !Array.isArray(item.options) || item.options.length !== 4) continue;
+        const row = {
+          subject: item.subject || 'Botany', topic: item.topic || 'General', question_type: item.question_type || 'MCQ',
+          question: item.question, options: item.options, correct_index: Number(item.correct_index) || 0,
+          explanation: item.explanation || '', hint: item.hint || '', image_url: item.image_url || null, difficulty: item.difficulty || 'Medium'
+        };
+        if (supaClient) {
+          const { data } = await supaClient.from('neet_questions').insert(row).select().single();
+          if (data) row.id = data.id;
+        }
+        questions.unshift(row);
+        count++;
+      }
+      saveLocal();
+      showSyncing(false);
+      document.getElementById('bulkJson').value = '';
+      toast(`Imported & synced ${count} questions!`);
+    } catch (e) { toast('Invalid JSON: ' + e.message, 'error'); }
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(questions, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'neet-micro-learning-bank.json';
+    a.click();
   }
 
   async function addScheduledTest() {
     const title = document.getElementById('tTitle').value.trim();
     const start_time = document.getElementById('tStart').value;
     const duration_minutes = parseInt(document.getElementById('tDuration').value, 10) || 180;
-    if (!title || !start_time) return toast('Enter title and start time.', 'warn');
-
+    if (!title || !start_time) return toast('Enter title & start time.', 'warn');
     const test = { title, start_time: new Date(start_time).toISOString(), duration_minutes };
     if (supaClient) {
+      showSyncing(true);
       const { data } = await supaClient.from('neet_scheduled_tests').insert(test).select().single();
       if (data) test.id = data.id;
+      showSyncing(false);
     }
     scheduled.unshift(test);
     document.getElementById('tTitle').value = '';
     saveLocal();
-    toast('Test scheduled!');
+    toast('Test scheduled & synced!');
+  }
+
+  function renderQuestions() {
+    const qStr = (document.getElementById('qSearch').value || '').toLowerCase();
+    const subF = document.getElementById('qFilterSub').value;
+    const filtered = questions.map((q, i) => ({ q, i })).filter(({ q }) =>
+      (subF === 'All' || q.subject === subF) &&
+      (`${q.question} ${q.topic}`.toLowerCase().includes(qStr))
+    );
+    document.getElementById('questionsTableBody').innerHTML = filtered.map(({ q, i }) => `<tr class="hover:bg-slate-50/80 transition">
+      <td class="p-4"><span class="font-semibold text-navy block">${q.subject}</span><span class="text-xs text-slate-400">${q.topic || 'General'}</span></td>
+      <td class="p-4 max-w-md"><p class="line-clamp-2">${q.question}</p></td>
+      <td class="p-4">${q.image_url ? `<a href="${q.image_url}" target="_blank" class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">Image ↗</a>` : '<span class="text-xs text-slate-300">—</span>'}</td>
+      <td class="p-4 text-right whitespace-nowrap">
+        <button onclick="editQuestion(${i})" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-medium mr-1">Edit</button>
+        <button onclick="deleteQuestion(${i})" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">Delete</button>
+      </td>
+    </tr>`).join('');
   }
 
   function renderAll() {
@@ -485,39 +709,45 @@
     document.getElementById('statTests').textContent = scheduled.length;
     document.getElementById('statAttempts').textContent = attempts.length;
 
+    const totalQ = Math.max(1, questions.length);
+    document.getElementById('subjectBars').innerHTML = ['Physics', 'Chemistry', 'Botany', 'Zoology'].map(sub => {
+      const c = questions.filter(q => q.subject === sub).length;
+      const pct = Math.round((c / totalQ) * 100);
+      return `<div>
+        <div class="flex justify-between text-xs font-semibold mb-1"><span class="text-navy">${sub}</span><span class="text-slate-500">${c} Qs (${pct}%)</span></div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="progress-bar h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+
     document.getElementById('studentsTableBody').innerHTML = students.map(s => {
-      const attCount = attempts.filter(a => a.student_id === s.student_id).length;
-      return `<tr>
-        <td class="p-3 font-mono font-semibold text-navy">${s.student_id}</td>
-        <td class="p-3">${s.name}</td>
-        <td class="p-3 font-mono text-slate-600">${s.password}</td>
-        <td class="p-3">${attCount}</td>
-        <td class="p-3 text-right">
-          <button onclick="navigator.clipboard.writeText('ID: ${s.student_id}\\nPass: ${s.password}');toast('Copied!')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 mr-1">Copy</button>
-          <button onclick="deleteStudent('${s.student_id}')" class="text-xs px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
+      const list = attempts.filter(a => a.student_id === s.student_id);
+      const avg = list.length ? Math.round(list.reduce((a, b) => a + (b.accuracy || 0), 0) / list.length) : 0;
+      return `<tr class="hover:bg-slate-50/80 transition">
+        <td class="p-4 font-mono font-bold text-navy">${s.student_id}</td>
+        <td class="p-4 font-medium">${s.name}</td>
+        <td class="p-4 font-mono text-slate-500">${s.password}</td>
+        <td class="p-4">${list.length}</td>
+        <td class="p-4"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${avg >= 70 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${avg}%</span></td>
+        <td class="p-4 text-right whitespace-nowrap">
+          <button onclick="openAnalytics('${s.student_id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold mr-1 hover:bg-indigo-100">Analytics</button>
+          <button onclick="navigator.clipboard.writeText('Portal: https://neet-mcq-liard.vercel.app/\\nID: ${s.student_id}\\nPass: ${s.password}');toast('Credentials copied!')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 mr-1">Copy</button>
+          <button onclick="deleteStudent('${s.student_id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
         </td>
       </tr>`;
     }).join('');
 
-    document.getElementById('questionsTableBody').innerHTML = questions.map((q, idx) => `<tr>
-      <td class="p-3 font-medium text-navy">${q.subject}</td>
-      <td class="p-3 max-w-md truncate">${q.question}</td>
-      <td class="p-3">${q.image_url ? `<a href="${q.image_url}" target="_blank" class="text-emerald-600 underline text-xs">View</a>` : '<span class="text-slate-400 text-xs">None</span>'}</td>
-      <td class="p-3 text-right">
-        <button onclick="deleteQuestion(${idx})" class="text-xs px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100">Delete</button>
-      </td>
-    </tr>`).join('');
+    renderQuestions();
 
     document.getElementById('testsList').innerHTML = scheduled.map(t => `
-      <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center">
+      <div class="card-smooth p-4 flex justify-between items-center">
         <div>
-          <p class="font-semibold text-navy">${t.title}</p>
+          <p class="font-bold text-navy">${t.title}</p>
           <p class="text-xs text-slate-500">${new Date(t.start_time).toLocaleString()} • ${t.duration_minutes} mins</p>
         </div>
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Scheduled</span>
       </div>`).join('');
   }
 
-  // Load saved settings into inputs
   document.getElementById('setAppName').value = settings.appName || 'Neet Micro Learning';
   document.getElementById('setExamDate').value = settings.examDate || '2027-05-02T14:00';
   document.getElementById('setAdminPass').value = settings.adminPasscode || '';
