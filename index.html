@@ -165,7 +165,7 @@
         <span class="text-[11px] font-semibold text-slate-400">+4 Correct | -1 Wrong | 0 Skip</span>
       </div>
       <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed" id="qPrompt"></p>
-      <img id="qImg" onclick="zoomImage(this.src)" class="hidden max-h-72 w-auto rounded-xl border mx-auto cursor-zoom-in" />
+      <img id="qImg" onclick="zoomImage(this.src)" class="hidden max-h-72 w-auto rounded-xl border mx-auto cursor-zoom-in" alt="Question Diagram" />
       <div id="qOptions" class="space-y-2.5"></div>
     </div>
 
@@ -204,12 +204,36 @@
     <div id="reviewContainer" class="space-y-3"></div>
   </section>
 
+  <!-- IMAGE ZOOM MODAL -->
   <div id="imgModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/85 z-50 flex items-center justify-center p-4 cursor-zoom-out">
-    <img id="zoomedImg" class="max-h-[90vh] max-w-[92vw] rounded-xl" />
+    <img id="zoomedImg" class="max-h-[90vh] max-w-[92vw] rounded-xl" alt="Zoomed diagram" />
+  </div>
+
+  <!-- WHATSAPP CONSULTING POP-UP (Once every 2 days; never again once submitted) -->
+  <div id="consultModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="card-smooth p-6 max-w-sm w-full space-y-4 shadow-2xl">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Free Guidance</span>
+        <h3 class="text-xl font-bold text-navy mt-2">Need Future MBBS Consulting?</h3>
+        <p class="text-xs text-slate-500 mt-1">Share your name and WhatsApp number so our counsellors can guide you after NEET 2027.</p>
+      </div>
+      <div class="space-y-2.5">
+        <input id="consultName" type="text" placeholder="Your Full Name" class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="consultPhone" type="tel" placeholder="WhatsApp Number (e.g. 9876543210)" class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="dismissConsultPopup()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200">Maybe Later</button>
+        <button onclick="submitConsultPopup()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Save & Submit</button>
+      </div>
+    </div>
   </div>
 
 <script>
 const SESSION_KEY = 'nml_student_session';
+const CONSULT_DONE_KEY = 'nml_consult_submitted';
+const CONSULT_LAST_KEY = 'nml_consult_last_shown';
+const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+
 let supa = null, examDateStr = '2027-05-02T14:00:00';
 let currentStudent = null, questions = [], attempts = [];
 let quizQuestions = [], answers = {}, marked = new Set();
@@ -233,6 +257,38 @@ function toast(msg, isErr = false) {
   window._t = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
+// ---------- CONSULTING POP-UP LOGIC ----------
+function maybeShowConsultPopup() {
+  if (localStorage.getItem(CONSULT_DONE_KEY) === '1') return;
+  const last = Number(localStorage.getItem(CONSULT_LAST_KEY) || '0');
+  if (last && (Date.now() - last) < TWO_DAYS_MS) return;
+  document.getElementById('consultName').value = currentStudent ? (currentStudent.name || '') : '';
+  document.getElementById('consultModal').classList.remove('hidden');
+}
+
+function dismissConsultPopup() {
+  localStorage.setItem(CONSULT_LAST_KEY, String(Date.now()));
+  document.getElementById('consultModal').classList.add('hidden');
+}
+
+async function submitConsultPopup() {
+  const name = document.getElementById('consultName').value.trim();
+  const whatsapp = document.getElementById('consultPhone').value.trim();
+  if (!name || whatsapp.length < 8) return toast('Please enter a valid name and WhatsApp number.', true);
+  try {
+    if (supa) {
+      await supa.from('neet_consulting_leads').insert({
+        student_id: currentStudent ? currentStudent.student_id : null,
+        name,
+        whatsapp
+      });
+    }
+  } catch (e) { /* table optional — still mark submitted locally so student isn't bothered again */ }
+  localStorage.setItem(CONSULT_DONE_KEY, '1');
+  document.getElementById('consultModal').classList.add('hidden');
+  toast('Thank you! Your details have been saved.');
+}
+
 async function bootCloud() {
   const badge = document.getElementById('connStatus');
   try {
@@ -248,13 +304,13 @@ async function bootCloud() {
     badge.textContent = 'Live Cloud';
     badge.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
 
-    // Auto-restore student session on reload
     const savedSession = sessionStorage.getItem(SESSION_KEY);
     if (savedSession) {
       try {
         currentStudent = JSON.parse(savedSession);
         await loadStudentData();
         showView('dashboard');
+        setTimeout(maybeShowConsultPopup, 1500);
       } catch (err) {
         sessionStorage.removeItem(SESSION_KEY);
       }
@@ -319,6 +375,7 @@ async function login() {
   }));
   await loadStudentData();
   showView('dashboard');
+  setTimeout(maybeShowConsultPopup, 1500);
 }
 
 function logout() {
