@@ -42,7 +42,7 @@ export default async function handler(req, res) {
 
   if (!token) {
     return res.status(500).json({
-      error: 'GITHUB_PAT is missing in Vercel Environment Variables. Add it and Redeploy, or use "Upload to Supabase" instead.'
+      error: 'GITHUB_PAT is missing in Vercel Environment Variables. Add it and Redeploy.'
     });
   }
 
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
       const msg = (data.message || '').toLowerCase();
       let friendly = data.message || `GitHub upload failed (HTTP ${ghRes.status}).`;
       if (msg.includes('resource not accessible by personal access token')) {
-        friendly = 'GitHub token lacks write permission. In GitHub token settings, select repository "' + repo + '" and set Contents permission to "Read and write", then update GITHUB_PAT in Vercel and Redeploy.';
+        friendly = `GitHub token lacks write permission. In GitHub token settings, select repository "${repo}" and set Contents permission to "Read and write", then update GITHUB_PAT in Vercel and Redeploy.`;
       } else if (ghRes.status === 401 || msg.includes('bad credentials')) {
         friendly = 'GitHub token is invalid or expired. Generate a new token, update GITHUB_PAT in Vercel, and Redeploy.';
       } else if (ghRes.status === 404) {
