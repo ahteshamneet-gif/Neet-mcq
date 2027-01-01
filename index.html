@@ -7,424 +7,475 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root { --navy: #0F2942; --bg: #F8FAFC; }
     body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #0F172A; }
     .bg-navy { background-color: var(--navy); }
     .text-navy { color: var(--navy); }
-
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-    .animate-view { animation: fadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .card-smooth {
-      background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 1.25rem;
-      box-shadow: 0 2px 6px rgba(15, 41, 66, 0.04);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    .card-lift:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(15, 41, 66, 0.1); border-color: #10B981; }
-    .btn-press { transition: transform 0.12s ease, opacity 0.18s ease, background-color 0.18s ease; }
-    .btn-press:active { transform: scale(0.97); }
-    .progress-fill { transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-view { animation: fadeUp 0.25s ease forwards; }
+    .card-smooth { background: #FFF; border: 1px solid #E2E8F0; border-radius: 1.15rem; box-shadow: 0 2px 6px rgba(15,41,66,.04); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Glass Sticky Header -->
-  <header class="bg-white/85 backdrop-blur-md border-b border-slate-200 px-5 py-3.5 flex justify-between items-center sticky top-0 z-30">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold flex items-center justify-center shadow-sm">N</div>
+  <header class="bg-white/90 backdrop-blur border-b border-slate-200 px-4 py-3 flex justify-between items-center sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold flex items-center justify-center">N</div>
       <div>
-        <h1 class="font-bold text-navy leading-tight tracking-tight">Neet Micro Learning</h1>
-        <p class="text-[11px] text-slate-500 font-medium">Focused 120-Day NEET 2027 Portal</p>
+        <h1 class="font-bold text-navy text-sm sm:text-base leading-tight">Neet Micro Learning</h1>
+        <p class="text-[11px] text-slate-500">Focused 120-Day NEET 2027 Portal</p>
       </div>
     </div>
-    <div class="flex items-center gap-2.5 text-xs">
-      <span id="hdrCountdown" class="hidden sm:inline-block px-3 py-1.5 rounded-full bg-slate-100 font-semibold text-navy">NEET: --d</span>
-      <span id="connStatus" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Offline Mode</span>
-      <button id="logoutBtn" onclick="logout()" class="hidden btn-press px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 font-semibold hover:bg-rose-100">Logout</button>
+    <div class="flex items-center gap-2 text-xs">
+      <span id="hdrCountdown" class="hidden sm:inline-block px-3 py-1 rounded-full bg-slate-100 font-semibold text-navy">NEET: --d</span>
+      <span id="connStatus" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Connecting...</span>
+      <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1 rounded-full bg-rose-50 text-rose-600 font-semibold">Logout</button>
     </div>
   </header>
 
-  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-semibold"></div>
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold"></div>
 
   <!-- LOGIN VIEW -->
-  <section id="view-login" class="animate-view flex-1 flex items-center justify-center p-5">
-    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-      <div class="space-y-6">
-        <span class="inline-block px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold tracking-wide">Neet Micro Learning • 120-Day Sprint</span>
-        <h2 class="text-4xl font-extrabold text-navy leading-[1.15] tracking-tight">Calm, Focused Practice for Your <span class="text-emerald-600">MBBS Seat.</span></h2>
-        <p class="text-slate-600 italic border-l-3 border-emerald-500 pl-4 py-1 text-sm">"Discipline is choosing your white coat over temporary comfort."</p>
-        <div class="bg-navy text-white p-6 rounded-2xl shadow-lg">
-          <div class="flex justify-between items-center mb-4">
-            <p class="text-xs text-slate-300 uppercase tracking-widest font-semibold">Countdown to NEET 2027</p>
-            <span class="text-xs font-bold text-emerald-400" id="cdBadge">-- Days Left</span>
-          </div>
-          <div class="grid grid-cols-4 gap-3 text-center">
-            <div class="bg-white/5 rounded-xl py-2.5"><p class="text-2xl font-extrabold text-emerald-400" id="cdDays">00</p><p class="text-[10px] text-slate-400 font-semibold mt-0.5">DAYS</p></div>
-            <div class="bg-white/5 rounded-xl py-2.5"><p class="text-2xl font-extrabold" id="cdHours">00</p><p class="text-[10px] text-slate-400 font-semibold mt-0.5">HOURS</p></div>
-            <div class="bg-white/5 rounded-xl py-2.5"><p class="text-2xl font-extrabold" id="cdMins">00</p><p class="text-[10px] text-slate-400 font-semibold mt-0.5">MINS</p></div>
-            <div class="bg-white/5 rounded-xl py-2.5"><p class="text-2xl font-extrabold" id="cdSecs">00</p><p class="text-[10px] text-slate-400 font-semibold mt-0.5">SECS</p></div>
+  <section id="view-login" class="animate-view flex-1 flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+      <div class="space-y-5">
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">NEET 2027 • 120-Day Sprint</span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-navy leading-tight">Calm, Focused Practice for Your <span class="text-emerald-600">MBBS Seat.</span></h2>
+        <div class="bg-navy text-white p-5 rounded-2xl shadow-lg">
+          <p class="text-[11px] text-slate-300 uppercase tracking-wider font-semibold mb-3">Countdown to NEET 2027</p>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="bg-white/10 rounded-xl py-2"><p class="text-xl font-extrabold text-emerald-400" id="cdDays">00</p><p class="text-[10px] text-slate-300">DAYS</p></div>
+            <div class="bg-white/10 rounded-xl py-2"><p class="text-xl font-extrabold" id="cdHours">00</p><p class="text-[10px] text-slate-300">HRS</p></div>
+            <div class="bg-white/10 rounded-xl py-2"><p class="text-xl font-extrabold" id="cdMins">00</p><p class="text-[10px] text-slate-300">MINS</p></div>
+            <div class="bg-white/10 rounded-xl py-2"><p class="text-xl font-extrabold" id="cdSecs">00</p><p class="text-[10px] text-slate-300">SECS</p></div>
           </div>
         </div>
       </div>
 
-      <div class="card-smooth p-8 space-y-5 shadow-lg">
+      <div class="card-smooth p-6 sm:p-8 space-y-4 shadow-lg">
         <div>
           <h3 class="text-2xl font-bold text-navy">Student Login</h3>
-          <p class="text-xs text-slate-500 mt-1">Sign in with your assigned Student ID & Password.</p>
+          <p class="text-xs text-slate-500 mt-1">Sign in using your <strong>Student ID</strong> (or Email if registered) and Password.</p>
         </div>
         <div class="space-y-3">
-          <div>
-            <label class="text-xs font-semibold text-slate-600">Student ID</label>
-            <input id="loginId" type="text" placeholder="e.g. NML27-1010" class="w-full mt-1 px-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-600">Password</label>
-            <input id="loginPass" type="password" placeholder="Enter password" class="w-full mt-1 px-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
+          <input id="loginId" type="text" placeholder="Student ID (e.g. NML27-1010) or Email" class="w-full px-4 py-3 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="loginPass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter') login()" class="w-full px-4 py-3 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
-        <button onclick="login()" class="btn-press w-full py-3 rounded-xl bg-navy text-white text-sm font-bold shadow-md hover:opacity-95">Sign In to Portal</button>
-        <button onclick="demoLogin()" class="btn-press w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">⚡ Try Demo Account (NEET27-1001)</button>
+        <button onclick="login()" class="w-full py-3 rounded-xl bg-navy text-white text-sm font-bold hover:opacity-95">Sign In to Portal</button>
       </div>
     </div>
   </section>
 
   <!-- DASHBOARD VIEW -->
-  <section id="view-dashboard" class="hidden flex-1 max-w-5xl w-full mx-auto p-5 md:p-8 space-y-7">
-    <div class="card-smooth p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-navy to-slate-800 text-white border-none shadow-lg">
+  <section id="view-dashboard" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 md:p-8 space-y-6">
+    <div class="bg-navy text-white p-6 rounded-2xl shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <p class="text-xs text-emerald-300 font-semibold uppercase tracking-wider">Welcome back</p>
-        <h2 class="text-3xl font-extrabold mt-0.5" id="dashName">Student</h2>
-        <p class="text-xs text-slate-300 font-mono mt-1" id="dashSid"></p>
+        <p class="text-xs text-emerald-300 font-bold uppercase tracking-wider">Welcome back</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5" id="dashName">Student</h2>
+        <p class="text-xs text-slate-100 font-mono mt-1 bg-white/15 inline-block px-2.5 py-0.5 rounded" id="dashSid">ID</p>
+        <p class="text-[11px] text-slate-300 mt-2">NEET Marking Scheme: <strong class="text-emerald-300">+4 Correct</strong> • <strong class="text-rose-300">-1 Wrong</strong> • <strong>0 Unattempted</strong></p>
       </div>
       <div class="flex flex-wrap gap-3">
-        <button onclick="startQuiz('All', 180)" class="btn-press px-5 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-bold shadow-md hover:bg-emerald-600">Full Mock Test</button>
-        <button onclick="startQuiz('All', 30)" class="btn-press px-4 py-2.5 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/20">30-Min Quick Drill</button>
+        <button onclick="startQuiz('Full Mock', questions, 180)" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow">Full Mock Test</button>
+        <button onclick="startQuickDrill()" class="px-5 py-2.5 rounded-xl bg-white text-navy hover:bg-slate-100 text-sm font-bold shadow">30-Min Quick Drill</button>
       </div>
     </div>
 
-    <div class="space-y-3">
-      <h3 class="font-bold text-navy text-sm uppercase tracking-wider">Subject-Wise Practice</h3>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button onclick="startQuiz('Physics', 45)" class="card-smooth card-lift p-5 text-left">
-          <span class="text-2xl">⚡</span>
-          <p class="font-bold text-navy mt-2">Physics</p>
-          <p class="text-xs text-slate-500 mt-0.5" id="cntPhysics">0 questions</p>
-        </button>
-        <button onclick="startQuiz('Chemistry', 45)" class="card-smooth card-lift p-5 text-left">
-          <span class="text-2xl">🧪</span>
-          <p class="font-bold text-navy mt-2">Chemistry</p>
-          <p class="text-xs text-slate-500 mt-0.5" id="cntChemistry">0 questions</p>
-        </button>
-        <button onclick="startQuiz('Botany', 45)" class="card-smooth card-lift p-5 text-left">
-          <span class="text-2xl">🌿</span>
-          <p class="font-bold text-navy mt-2">Botany</p>
-          <p class="text-xs text-slate-500 mt-0.5" id="cntBotany">0 questions</p>
-        </button>
-        <button onclick="startQuiz('Zoology', 45)" class="card-smooth card-lift p-5 text-left">
-          <span class="text-2xl">🧬</span>
-          <p class="font-bold text-navy mt-2">Zoology</p>
-          <p class="text-xs text-slate-500 mt-0.5" id="cntZoology">0 questions</p>
-        </button>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="card-smooth p-5 flex flex-col justify-between bg-emerald-50/70 border-emerald-200">
+        <div>
+          <p class="text-xs font-bold text-emerald-800 uppercase">Daily Challenge</p>
+          <p class="text-sm font-semibold text-navy mt-1">10 mixed MCQs refreshed daily.</p>
+        </div>
+        <button onclick="startDailyChallenge()" class="mt-4 w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Start Today's 10 Qs</button>
+      </div>
+      <div class="card-smooth p-5 space-y-1">
+        <p class="text-xs font-bold text-slate-400 uppercase">Your Analytics</p>
+        <p class="text-2xl font-extrabold text-navy" id="anAvg">0% Avg</p>
+        <p class="text-xs text-slate-500" id="anAttempts">0 attempts taken</p>
+      </div>
+      <div class="card-smooth p-5 space-y-1">
+        <p class="text-xs font-bold text-slate-400 uppercase">Weakest Chapter</p>
+        <p class="text-sm font-bold text-rose-600 mt-1" id="anWeak">Take a test to detect</p>
+        <button onclick="openMistakeNotebook()" class="text-xs font-bold text-navy underline mt-2">Open Mistake Notebook</button>
       </div>
     </div>
 
-    <div id="scheduledSection" class="space-y-3 hidden">
-      <h3 class="font-bold text-navy text-sm uppercase tracking-wider">Upcoming Scheduled Tests</h3>
-      <div id="scheduledList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    <div class="card-smooth p-5 space-y-4">
+      <h3 class="font-bold text-navy">Chapter-wise Practice</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <select id="cpSub" onchange="populatePracticeChapters()" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+          <option value="Physics">Physics</option>
+          <option value="Chemistry">Chemistry</option>
+          <option value="Botany">Botany</option>
+          <option value="Zoology">Zoology</option>
+        </select>
+        <select id="cpChap" class="px-3 py-2.5 border rounded-xl text-sm bg-white"></select>
+        <select id="cpDiff" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+          <option value="All">All Difficulty</option>
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Hard">Hard</option>
+        </select>
+        <select id="cpCount" class="px-3 py-2.5 border rounded-xl text-sm bg-white">
+          <option value="10">10 Questions</option>
+          <option value="20">20 Questions</option>
+          <option value="30">30 Questions</option>
+          <option value="50">All Available</option>
+        </select>
+      </div>
+      <button onclick="startChapterPractice()" class="px-6 py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:opacity-90">Start Chapter Test</button>
     </div>
 
-    <div class="card-smooth p-6">
-      <h3 class="font-bold text-navy mb-4">Your Recent Test History</h3>
-      <div id="attemptsList" class="space-y-2.5 text-sm text-slate-600">No attempts yet.</div>
+    <div class="card-smooth p-5">
+      <h3 class="font-bold text-navy mb-3">Recent Test History</h3>
+      <div id="attemptsList" class="space-y-2 text-sm text-slate-600">No attempts yet.</div>
     </div>
   </section>
 
-  <!-- QUIZ CBT VIEW -->
-  <section id="view-quiz" class="hidden flex-1 max-w-4xl w-full mx-auto p-5 space-y-5">
-    <div class="card-smooth p-4 flex flex-wrap justify-between items-center gap-3 sticky top-16 z-20">
-      <div>
-        <span class="font-bold text-navy text-sm" id="quizHeader">Practice</span>
-        <span class="text-xs text-slate-400 ml-2 font-mono" id="quizProgress">1 / 1</span>
-      </div>
-      <div class="flex items-center gap-3">
-        <span class="px-3 py-1.5 rounded-full bg-slate-100 text-navy font-mono text-xs font-bold" id="quizTimer">00:00</span>
-        <button onclick="submitQuiz()" class="btn-press px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm">Submit Test</button>
-      </div>
-    </div>
-
-    <div class="card-smooth p-6 md:p-8 space-y-5">
-      <div class="flex justify-between items-center">
-        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full uppercase" id="qMeta"></span>
-        <span class="text-xs text-slate-400 font-semibold">+4 / -1 Marking</span>
-      </div>
-      <p class="text-base md:text-lg font-semibold text-slate-900 leading-relaxed" id="qPrompt"></p>
-      <img id="qImg" onclick="zoomImage(this.src)" class="hidden max-h-72 rounded-xl border border-slate-200 mx-auto cursor-zoom-in hover:opacity-95 transition" />
-      <div id="qOptions" class="space-y-3"></div>
-    </div>
-
-    <!-- Palette & Nav -->
+  <!-- MISTAKE NOTEBOOK -->
+  <section id="view-mistakes" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 md:p-8 space-y-5">
     <div class="flex justify-between items-center">
-      <button onclick="prevQ()" class="btn-press px-5 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-sm font-semibold hover:bg-slate-300">← Previous</button>
-      <button onclick="clearOpt()" class="btn-press px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100">Clear Response</button>
-      <button onclick="nextQ()" class="btn-press px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">Next →</button>
+      <h2 class="text-2xl font-bold text-navy">Mistake Notebook</h2>
+      <button onclick="showView('dashboard')" class="px-4 py-2 rounded-xl bg-slate-200 text-navy text-xs font-bold">Back</button>
     </div>
-    <div id="qPalette" class="flex flex-wrap gap-2 pt-2"></div>
+    <div id="mistakesList" class="space-y-3"></div>
   </section>
 
-  <!-- RESULT & ANALYSIS VIEW -->
-  <section id="view-result" class="hidden flex-1 max-w-4xl w-full mx-auto p-5 md:p-8 space-y-6">
-    <div class="card-smooth p-8 text-center space-y-4">
-      <span class="text-xs font-bold uppercase tracking-widest text-emerald-600">Detailed Test Analysis</span>
-      <h2 class="text-5xl font-extrabold text-navy" id="resScore">0 / 0</h2>
-      <p class="text-sm font-medium text-slate-700 max-w-lg mx-auto bg-slate-50 px-4 py-3 rounded-xl border border-slate-100" id="resMsg"></p>
-      <div class="grid grid-cols-3 gap-4 max-w-md mx-auto pt-2 text-xs">
-        <div class="bg-emerald-50 p-3 rounded-xl text-emerald-700 font-bold" id="resCorrect">Correct: 0</div>
-        <div class="bg-rose-50 p-3 rounded-xl text-rose-600 font-bold" id="resWrong">Wrong: 0</div>
-        <div class="bg-slate-100 p-3 rounded-xl text-slate-600 font-bold" id="resSkip">Skipped: 0</div>
+  <!-- QUIZ VIEW -->
+  <section id="view-quiz" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 space-y-4">
+    <div class="card-smooth p-3.5 flex flex-wrap justify-between items-center gap-2 sticky top-14 z-20">
+      <div>
+        <span class="font-bold text-navy text-sm" id="quizHeader">Test</span>
+        <span class="text-xs text-slate-500 ml-2 font-mono" id="quizProgress">1/1</span>
       </div>
-      <div id="resSubBars" class="max-w-lg mx-auto text-left space-y-2.5 pt-4"></div>
-      <button onclick="showView('dashboard')" class="btn-press mt-4 px-7 py-3 rounded-xl bg-navy text-white text-sm font-bold shadow-md">Back to Dashboard</button>
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-full bg-slate-100 text-navy font-mono text-xs font-bold" id="quizTimer">00:00</span>
+        <button onclick="confirmSubmitQuiz()" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Submit</button>
+      </div>
     </div>
 
-    <div class="flex flex-wrap justify-between items-center gap-3">
-      <h3 class="font-bold text-navy">Solution Review</h3>
-      <div class="flex gap-2 text-xs" id="reviewFilters">
-        <button onclick="renderReview('all')" class="px-3 py-1.5 rounded-full bg-navy text-white font-semibold">All</button>
-        <button onclick="renderReview('correct')" class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Correct</button>
-        <button onclick="renderReview('wrong')" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Wrong</button>
-        <button onclick="renderReview('skip')" class="px-3 py-1.5 rounded-full bg-slate-200 text-slate-700 font-semibold">Skipped</button>
+    <div class="card-smooth p-5 sm:p-7 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full" id="qMeta"></span>
+        <span class="text-[11px] font-semibold text-slate-400">+4 Correct | -1 Wrong | 0 Skip</span>
       </div>
+      <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed" id="qPrompt"></p>
+      <img id="qImg" onclick="zoomImage(this.src)" class="hidden max-h-72 w-auto rounded-xl border mx-auto cursor-zoom-in" />
+      <div id="qOptions" class="space-y-2.5"></div>
+    </div>
+
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <button onclick="prevQ()" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold">Prev</button>
+      <button onclick="toggleMarkReview()" id="markBtn" class="px-4 py-2.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold">Mark for Review</button>
+      <button onclick="clearOpt()" class="px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-500">Clear</button>
+      <button onclick="nextQ()" class="px-4 py-2.5 rounded-xl bg-navy text-white text-xs sm:text-sm font-bold">Next</button>
+    </div>
+
+    <div class="card-smooth p-4">
+      <p class="text-[11px] font-bold text-slate-400 uppercase mb-2">Question Palette</p>
+      <div id="qPalette" class="flex flex-wrap gap-2"></div>
+    </div>
+  </section>
+
+  <!-- RESULT VIEW -->
+  <section id="view-result" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 md:p-8 space-y-6">
+    <div class="card-smooth p-6 sm:p-8 text-center space-y-3">
+      <span class="text-xs font-bold uppercase tracking-widest text-emerald-600">NEET Pattern (+4 / -1 / 0)</span>
+      <h2 class="text-4xl sm:text-5xl font-extrabold text-navy" id="resScore">0 / 0</h2>
+      <div class="grid grid-cols-3 gap-3 max-w-md mx-auto text-xs font-bold pt-2">
+        <div class="bg-emerald-50 text-emerald-700 p-3 rounded-xl" id="resCorrect">Correct: 0</div>
+        <div class="bg-rose-50 text-rose-600 p-3 rounded-xl" id="resWrong">Wrong: 0</div>
+        <div class="bg-slate-100 text-slate-600 p-3 rounded-xl" id="resSkip">Unattempted: 0</div>
+      </div>
+      <div id="resSubBars" class="max-w-lg mx-auto text-left space-y-2 pt-3"></div>
+      <button onclick="showView('dashboard')" class="mt-4 px-6 py-2.5 rounded-xl bg-navy text-white text-sm font-bold">Back to Dashboard</button>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs">
+      <button onclick="renderReview('all')" class="px-3 py-1.5 rounded-full bg-navy text-white font-semibold">All</button>
+      <button onclick="renderReview('correct')" class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Correct</button>
+      <button onclick="renderReview('wrong')" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Wrong</button>
+      <button onclick="renderReview('skip')" class="px-3 py-1.5 rounded-full bg-slate-200 text-slate-700 font-semibold">Unattempted</button>
     </div>
     <div id="reviewContainer" class="space-y-3"></div>
   </section>
 
-  <!-- IMAGE ZOOM MODAL -->
-  <div id="imgModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4 cursor-zoom-out">
-    <img id="zoomedImg" class="max-h-[90vh] max-w-[90vw] rounded-xl shadow-2xl" />
+  <div id="imgModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/85 z-50 flex items-center justify-center p-4 cursor-zoom-out">
+    <img id="zoomedImg" class="max-h-[90vh] max-w-[92vw] rounded-xl" />
   </div>
 
 <script>
-  // ⚠️ Paste your Supabase Project URL & PUBLIC ANON KEY here (NEVER paste secret/service_role key!)
-  const DEFAULT_SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
-  const DEFAULT_SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+let supa = null, examDateStr = '2027-05-02T14:00:00';
+let currentStudent = null, questions = [], attempts = [];
+let quizQuestions = [], answers = {}, marked = new Set();
+let currentIndex = 0, currentTitle = '', timerInt = null, secondsLeft = 0;
 
-  const savedSettings = JSON.parse(localStorage.getItem('neet27_settings') || '{}');
-  const SUPA_URL = (savedSettings.supabaseUrl || DEFAULT_SUPABASE_URL).trim();
-  const SUPA_KEY = (savedSettings.supabaseAnonKey || DEFAULT_SUPABASE_ANON_KEY).trim();
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 
-  let supa = null, currentStudent = null, questions = [], quizQuestions = [], answers = {};
-  let currentIndex = 0, currentMode = 'All', timerInt = null, secondsLeft = 0;
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
-  function toast(msg, isError = false) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.className = `fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-semibold ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 3200);
-  }
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold ${isErr ? 'bg-rose-600' : 'bg-emerald-600'}`;
+  el.classList.remove('hidden');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.add('hidden'), 3200);
+}
 
-  function initSupabase() {
-    if (SUPA_URL.includes('.supabase.co') && !SUPA_URL.includes('YOUR_PROJECT_ID') && SUPA_KEY && !SUPA_KEY.includes('YOUR_SUPABASE')) {
-      try {
-        supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
-        const badge = document.getElementById('connStatus');
-        badge.textContent = 'Live Sync';
-        badge.className = 'px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
-      } catch (e) { supa = null; }
+async function bootCloud() {
+  const badge = document.getElementById('connStatus');
+  try {
+    const res = await fetch('/api/config', { cache: 'no-store' });
+    const cfg = await res.json();
+    if (cfg.examDate) examDateStr = cfg.examDate;
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+      badge.textContent = 'Config Missing';
+      badge.className = 'px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold';
+      return;
     }
+    supa = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    badge.textContent = 'Live Cloud';
+    badge.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+  } catch (e) {
+    badge.textContent = 'Offline';
+    badge.className = 'px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold';
   }
+}
 
-  function showView(v) {
-    ['login', 'dashboard', 'quiz', 'result'].forEach(id => {
-      const el = document.getElementById(`view-${id}`);
-      el.classList.add('hidden'); el.classList.remove('animate-view');
+async function fetchAllQuestions() {
+  let all = [], from = 0, step = 1000;
+  while (true) {
+    const { data, error } = await supa.from('neet_questions').select('*').range(from, from + step - 1);
+    if (error || !data || !data.length) break;
+    all = all.concat(data);
+    if (data.length < step) break;
+    from += step;
+  }
+  return all;
+}
+
+function showView(v) {
+  ['login','dashboard','quiz','result','mistakes'].forEach(id => document.getElementById(`view-${id}`).classList.add('hidden'));
+  document.getElementById(`view-${v}`).classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.toggle('hidden', v === 'login');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateCountdown() {
+  const diff = Math.max(0, new Date(examDateStr) - new Date());
+  const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('cdDays').textContent = String(d).padStart(2,'0');
+  document.getElementById('cdHours').textContent = String(h).padStart(2,'0');
+  document.getElementById('cdMins').textContent = String(m).padStart(2,'0');
+  document.getElementById('cdSecs').textContent = String(s).padStart(2,'0');
+  document.getElementById('hdrCountdown').textContent = `NEET: ${d}d ${h}h ${m}m`;
+}
+
+async function login() {
+  if (!supa) return toast('Not connected to cloud.', true);
+  const idOrEmail = document.getElementById('loginId').value.trim();
+  const rawPass = document.getElementById('loginPass').value.trim();
+  if (!idOrEmail || !rawPass) return toast('Enter Student ID/Email and password.', true);
+  const hashed = await sha256(rawPass);
+
+  const isEmail = idOrEmail.includes('@');
+  const { data, error } = await supa.from('neet_students').select('*').eq(isEmail ? 'email' : 'student_id', idOrEmail).maybeSingle();
+  if (error) return toast('Login error: ' + error.message, true);
+  if (!data || (data.password !== hashed && data.password !== rawPass)) {
+    return toast('Invalid Student ID/Email or Password.', true);
+  }
+  // Auto-upgrade legacy plain-text password to SHA-256 hash
+  if (data.password === rawPass) {
+    supa.from('neet_students').update({ password: hashed }).eq('student_id', data.student_id);
+  }
+  currentStudent = data;
+  await loadStudentData();
+  showView('dashboard');
+}
+
+function logout() { currentStudent = null; clearInterval(timerInt); showView('login'); }
+
+async function loadStudentData() {
+  document.getElementById('dashName').textContent = currentStudent.name;
+  document.getElementById('dashSid').textContent = `ID: ${currentStudent.student_id}`;
+  questions = await fetchAllQuestions();
+  const { data: aData } = await supa.from('neet_attempts').select('*').eq('student_id', currentStudent.student_id).order('submitted_at', { ascending: false });
+  attempts = aData || [];
+
+  populatePracticeChapters();
+  const avg = attempts.length ? Math.round(attempts.reduce((s, a) => s + Number(a.accuracy || 0), 0) / attempts.length) : 0;
+  document.getElementById('anAvg').textContent = `${avg}% Avg`;
+  document.getElementById('anAttempts').textContent = `${attempts.length} attempts taken`;
+
+  const wrongCounts = {};
+  attempts.forEach(a => (a.wrong_question_ids || []).forEach(qid => {
+    const q = questions.find(x => x.id === qid);
+    if (q && q.topic) wrongCounts[q.topic] = (wrongCounts[q.topic] || 0) + 1;
+  }));
+  const weakest = Object.entries(wrongCounts).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('anWeak').textContent = weakest ? `${weakest[0]} (${weakest[1]} misses)` : 'Keep practicing to detect';
+
+  document.getElementById('attemptsList').innerHTML = attempts.length
+    ? attempts.map(a => `<div class="p-3 bg-slate-50 rounded-xl flex justify-between text-xs"><span><strong>${esc(a.test_title)}</strong> • ${a.accuracy}%</span><span class="font-bold text-emerald-700">${a.raw_score} marks</span></div>`).join('')
+    : '<p class="text-xs text-slate-400">No attempts yet.</p>';
+}
+
+function populatePracticeChapters() {
+  const sub = document.getElementById('cpSub').value;
+  const counts = {};
+  questions.filter(q => q.subject === sub).forEach(q => { counts[q.topic] = (counts[q.topic] || 0) + 1; });
+  const sel = document.getElementById('cpChap');
+  const entries = Object.entries(counts).sort();
+  sel.innerHTML = entries.length
+    ? entries.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('')
+    : '<option value="">No chapters yet</option>';
+}
+
+function startQuickDrill() {
+  const shuffled = [...questions].sort(() => Math.random() - 0.5).slice(0, 30);
+  startQuiz('30-Min Quick Drill', shuffled, 30);
+}
+
+function startDailyChallenge() {
+  const seed = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const sorted = [...questions].sort((a,b) => String(a.id).localeCompare(String(b.id)));
+  const start = sorted.length ? (Number(seed) % sorted.length) : 0;
+  const set = sorted.slice(start, start + 10);
+  startQuiz(`Daily Challenge (${new Date().toLocaleDateString()})`, set.length ? set : sorted.slice(0,10), 15);
+}
+
+function startChapterPractice() {
+  const sub = document.getElementById('cpSub').value;
+  const chap = document.getElementById('cpChap').value;
+  const diff = document.getElementById('cpDiff').value;
+  const cnt = parseInt(document.getElementById('cpCount').value, 10);
+  let pool = questions.filter(q => q.subject === sub && (!chap || q.topic === chap) && (diff === 'All' || q.difficulty === diff));
+  pool = pool.slice(0, cnt);
+  startQuiz(`${sub}: ${chap}`, pool, Math.max(10, pool.length * 2));
+}
+
+function startQuiz(title, qList, mins) {
+  if (!qList.length) return toast('No questions available for this selection.', true);
+  currentTitle = title; quizQuestions = qList; answers = {}; marked = new Set(); currentIndex = 0;
+  document.getElementById('quizHeader').textContent = title;
+  secondsLeft = mins * 60;
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    if (secondsLeft <= 0) return submitQuiz();
+    secondsLeft--;
+    document.getElementById('quizTimer').textContent = `${String(Math.floor(secondsLeft/60)).padStart(2,'0')}:${String(secondsLeft%60).padStart(2,'0')}`;
+  }, 1000);
+  showView('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quizQuestions[currentIndex];
+  document.getElementById('quizProgress').textContent = `${currentIndex + 1} / ${quizQuestions.length}`;
+  document.getElementById('qMeta').textContent = `${q.subject} • ${q.topic || 'General'} • ${q.q_type || 'Single Correct'}`;
+  document.getElementById('qPrompt').textContent = q.question;
+  const img = document.getElementById('qImg');
+  if (q.image_url) { img.src = q.image_url; img.classList.remove('hidden'); } else img.classList.add('hidden');
+  document.getElementById('markBtn').textContent = marked.has(currentIndex) ? 'Marked' : 'Mark for Review';
+  document.getElementById('qOptions').innerHTML = (q.options || []).map((opt, i) => `
+    <button onclick="answers[${currentIndex}]=${i};renderQuestion()" class="w-full text-left px-4 py-3 rounded-xl border text-sm ${answers[currentIndex]===i?'border-emerald-600 bg-emerald-50 font-bold text-navy':'border-slate-200 hover:bg-slate-50'}">
+      <strong class="mr-2 text-emerald-700">${String.fromCharCode(65+i)}.</strong>${esc(opt)}
+    </button>`).join('');
+  document.getElementById('qPalette').innerHTML = quizQuestions.map((_, i) => `
+    <button onclick="currentIndex=${i};renderQuestion()" class="w-8 h-8 rounded-lg text-xs font-bold ${i===currentIndex?'bg-navy text-white':marked.has(i)?'bg-amber-400 text-navy':answers[i]!==undefined?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-500'}">${i+1}</button>`).join('');
+  if (window.renderMathInElement) {
+    renderMathInElement(document.getElementById('view-quiz'), {
+      delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+      throwOnError: false
     });
-    const target = document.getElementById(`view-${v}`);
-    target.classList.remove('hidden'); void target.offsetWidth; target.classList.add('animate-view');
-    document.getElementById('logoutBtn').classList.toggle('hidden', v === 'login');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+}
 
-  function updateCountdown() {
-    const target = new Date(savedSettings.examDate || '2027-05-02T14:00:00');
-    const diff = Math.max(0, target - new Date());
-    const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
-    document.getElementById('cdDays').textContent = String(d).padStart(2, '0');
-    document.getElementById('cdHours').textContent = String(h).padStart(2, '0');
-    document.getElementById('cdMins').textContent = String(m).padStart(2, '0');
-    document.getElementById('cdSecs').textContent = String(s).padStart(2, '0');
-    document.getElementById('cdBadge').textContent = `${d} Days Left`;
-    document.getElementById('hdrCountdown').textContent = `NEET: ${d}d ${h}h ${m}m`;
-  }
+function toggleMarkReview() { if (marked.has(currentIndex)) marked.delete(currentIndex); else marked.add(currentIndex); renderQuestion(); }
+function clearOpt() { delete answers[currentIndex]; renderQuestion(); }
+function nextQ() { if (currentIndex < quizQuestions.length - 1) { currentIndex++; renderQuestion(); } }
+function prevQ() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+function zoomImage(src) { document.getElementById('zoomedImg').src = src; document.getElementById('imgModal').classList.remove('hidden'); }
+function confirmSubmitQuiz() { if (confirm('Are you sure you want to submit this test?')) submitQuiz(); }
 
-  async function login() {
-    const sid = document.getElementById('loginId').value.trim();
-    const pass = document.getElementById('loginPass').value.trim();
-    if (!sid || !pass) return toast('Enter Student ID and Password.', true);
+async function submitQuiz() {
+  clearInterval(timerInt);
+  let correct = 0, wrong = 0, skip = 0;
+  const wrongIds = [], breakdown = {};
+  quizQuestions.forEach((q, idx) => {
+    if (!breakdown[q.subject]) breakdown[q.subject] = { correct: 0, total: 0 };
+    breakdown[q.subject].total++;
+    if (answers[idx] === undefined) { skip++; if (q.id) wrongIds.push(q.id); }
+    else if (answers[idx] === q.correct_index) { correct++; breakdown[q.subject].correct++; }
+    else { wrong++; if (q.id) wrongIds.push(q.id); }
+  });
+  const rawScore = (correct * 4) - wrong;
+  const maxScore = quizQuestions.length * 4;
+  const accuracy = quizQuestions.length ? Math.round((correct / quizQuestions.length) * 100) : 0;
 
-    if (supa) {
-      const { data, error } = await supa.from('neet_students').select('*').eq('student_id', sid).eq('password', pass).maybeSingle();
-      if (data && !error) { currentStudent = data; await loadStudentData(); return showView('dashboard'); }
-    }
-    const localStudents = JSON.parse(localStorage.getItem('neet27_students') || '[{"student_id":"NEET27-1001","password":"neet2027","name":"Aarav Sharma"}]');
-    const found = localStudents.find(s => s.student_id === sid && s.password === pass);
-    if (found) { currentStudent = found; await loadStudentData(); showView('dashboard'); }
-    else toast('Invalid Student ID or Password.', true);
-  }
+  document.getElementById('resScore').textContent = `${rawScore} / ${maxScore}`;
+  document.getElementById('resCorrect').textContent = `Correct: ${correct}`;
+  document.getElementById('resWrong').textContent = `Wrong: ${wrong}`;
+  document.getElementById('resSkip').textContent = `Unattempted: ${skip}`;
+  document.getElementById('resSubBars').innerHTML = Object.entries(breakdown).map(([sub, st]) => {
+    const p = Math.round((st.correct / st.total) * 100);
+    return `<div><div class="flex justify-between text-xs font-bold mb-1"><span>${esc(sub)}</span><span>${st.correct}/${st.total} (${p}%)</span></div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${p}%"></div></div></div>`;
+  }).join('');
 
-  function demoLogin() {
-    document.getElementById('loginId').value = 'NEET27-1001';
-    document.getElementById('loginPass').value = 'neet2027';
-    login();
-  }
-
-  function logout() { currentStudent = null; clearInterval(timerInt); showView('login'); }
-
-  async function loadStudentData() {
-    document.getElementById('dashName').textContent = currentStudent.name;
-    document.getElementById('dashSid').textContent = currentStudent.student_id;
-
-    if (supa) {
-      const [qRes, tRes] = await Promise.all([
-        supa.from('neet_questions').select('*'),
-        supa.from('neet_scheduled_tests').select('*').order('start_time', { ascending: true })
-      ]);
-      if (qRes.data) questions = qRes.data;
-      if (tRes.data && tRes.data.length) {
-        document.getElementById('scheduledSection').classList.remove('hidden');
-        document.getElementById('scheduledList').innerHTML = tRes.data.map(t => `
-          <div class="card-smooth p-4 flex justify-between items-center">
-            <div><p class="font-bold text-navy">${t.title}</p><p class="text-xs text-slate-500">${new Date(t.start_time).toLocaleString()} • ${t.duration_minutes} mins</p></div>
-            <button onclick="startQuiz('All', ${t.duration_minutes})" class="btn-press px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Start</button>
-          </div>`).join('');
-      }
-    }
-    if (!questions.length) questions = JSON.parse(localStorage.getItem('neet27_questions') || '[]');
-
-    ['Physics', 'Chemistry', 'Botany', 'Zoology'].forEach(sub => {
-      document.getElementById(`cnt${sub}`).textContent = `${questions.filter(q => q.subject === sub).length} questions`;
+  if (supa) {
+    await supa.from('neet_attempts').insert({
+      student_id: currentStudent.student_id, test_title: currentTitle, total_questions: quizQuestions.length,
+      attempted_count: correct + wrong, correct_count: correct, incorrect_count: wrong,
+      unattempted_count: skip, raw_score: rawScore, accuracy, subject_breakdown: breakdown,
+      answers, wrong_question_ids: wrongIds
     });
-
-    let atts = JSON.parse(localStorage.getItem('neet27_attempts') || '[]').filter(a => a.student_id === currentStudent.student_id);
-    if (supa) {
-      const { data } = await supa.from('neet_attempts').select('*').eq('student_id', currentStudent.student_id).order('submitted_at', { ascending: false });
-      if (data) atts = data;
-    }
-    document.getElementById('attemptsList').innerHTML = atts.length
-      ? atts.map(a => `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center"><div><p class="font-semibold text-navy">${a.test_title}</p><p class="text-[11px] text-slate-400">${a.total_questions} Qs • ${a.accuracy}% accuracy</p></div><span class="font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full text-xs">${a.raw_score} marks</span></div>`).join('')
-      : '<p class="text-slate-400 text-xs">No attempts recorded yet.</p>';
   }
+  renderReview('all');
+  showView('result');
+}
 
-  function startQuiz(subject, mins = 45) {
-    currentMode = subject;
-    quizQuestions = subject === 'All' ? [...questions] : questions.filter(q => q.subject === subject);
-    if (!quizQuestions.length) return toast(`No questions available for ${subject} yet.`, true);
-    answers = {}; currentIndex = 0;
-    document.getElementById('quizHeader').textContent = `${subject} Practice`;
-    secondsLeft = mins * 60;
-    clearInterval(timerInt);
-    timerInt = setInterval(() => {
-      if (secondsLeft <= 0) return submitQuiz();
-      secondsLeft--;
-      const m = Math.floor(secondsLeft / 60), s = secondsLeft % 60;
-      document.getElementById('quizTimer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }, 1000);
-    showView('quiz');
-    renderQuestion();
-  }
+function renderReview(filter) {
+  document.getElementById('reviewContainer').innerHTML = quizQuestions.map((q, idx) => {
+    const ua = answers[idx];
+    const st = ua === undefined ? 'skip' : ua === q.correct_index ? 'correct' : 'wrong';
+    if (filter !== 'all' && filter !== st) return '';
+    return `<div class="card-smooth p-4 border-l-4 ${st==='correct'?'border-l-emerald-500':st==='wrong'?'border-l-rose-500':'border-l-slate-300'} text-sm space-y-1.5">
+      <p class="font-bold text-navy">Q${idx+1}. ${esc(q.question)}</p>
+      <p class="text-xs">Correct: <strong class="text-emerald-700">${String.fromCharCode(65+q.correct_index)}</strong> • Yours: <strong>${ua!==undefined?String.fromCharCode(65+ua):'Unattempted'}</strong></p>
+      <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg">${esc(q.explanation || '')}</p>
+    </div>`;
+  }).join('');
+}
 
-  function renderQuestion() {
-    const q = quizQuestions[currentIndex];
-    document.getElementById('quizProgress').textContent = `${currentIndex + 1} / ${quizQuestions.length}`;
-    document.getElementById('qMeta').textContent = `${q.subject} • ${q.topic || 'General'} • ${q.difficulty || 'Medium'}`;
-    document.getElementById('qPrompt').textContent = q.question;
+function openMistakeNotebook() {
+  const ids = new Set();
+  attempts.forEach(a => (a.wrong_question_ids || []).forEach(id => ids.add(id)));
+  const list = questions.filter(q => ids.has(q.id));
+  document.getElementById('mistakesList').innerHTML = list.length
+    ? list.map(q => `<div class="card-smooth p-4 space-y-2 text-sm">
+        <p class="text-[11px] font-bold text-rose-600">${esc(q.subject)} • ${esc(q.topic)}</p>
+        <p class="font-bold text-navy">${esc(q.question)}</p>
+        <p class="text-xs text-emerald-700 font-semibold">Correct: ${String.fromCharCode(65+q.correct_index)}. ${esc(q.options[q.correct_index])}</p>
+        <p class="text-xs text-slate-600 bg-slate-50 p-2 rounded">${esc(q.explanation || '')}</p>
+      </div>`).join('')
+    : '<p class="text-sm text-slate-500">No mistakes recorded yet!</p>';
+  showView('mistakes');
+}
 
-    const img = document.getElementById('qImg');
-    if (q.image_url) { img.src = q.image_url; img.classList.remove('hidden'); }
-    else img.classList.add('hidden');
-
-    document.getElementById('qOptions').innerHTML = (q.options || []).map((opt, i) => {
-      const sel = answers[currentIndex] === i;
-      return `<button onclick="selectOpt(${i})" class="btn-press w-full text-left px-5 py-3.5 rounded-xl border text-sm transition ${sel ? 'border-emerald-600 bg-emerald-50 font-semibold text-navy shadow-sm' : 'border-slate-200 hover:bg-slate-50'}">
-        <span class="font-bold mr-2.5 text-emerald-700">${String.fromCharCode(65 + i)}.</span>${opt}
-      </button>`;
-    }).join('');
-
-    document.getElementById('qPalette').innerHTML = quizQuestions.map((_, i) => `
-      <button onclick="currentIndex=${i};renderQuestion()" class="w-8 h-8 rounded-lg text-xs font-bold transition ${i === currentIndex ? 'bg-navy text-white scale-105' : answers[i] !== undefined ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${i + 1}</button>`).join('');
-  }
-
-  function selectOpt(i) { answers[currentIndex] = i; renderQuestion(); }
-  function clearOpt() { delete answers[currentIndex]; renderQuestion(); }
-  function nextQ() { if (currentIndex < quizQuestions.length - 1) { currentIndex++; renderQuestion(); } }
-  function prevQ() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
-  function zoomImage(src) { document.getElementById('zoomedImg').src = src; document.getElementById('imgModal').classList.remove('hidden'); }
-
-  async function submitQuiz() {
-    clearInterval(timerInt);
-    let correct = 0, wrong = 0, skip = 0;
-    const breakdown = {};
-    quizQuestions.forEach((q, idx) => {
-      if (!breakdown[q.subject]) breakdown[q.subject] = { correct: 0, total: 0 };
-      breakdown[q.subject].total++;
-      if (answers[idx] === undefined) skip++;
-      else if (answers[idx] === q.correct_index) { correct++; breakdown[q.subject].correct++; }
-      else wrong++;
-    });
-
-    const rawScore = (correct * 4) - wrong;
-    const maxScore = quizQuestions.length * 4;
-    const accuracy = quizQuestions.length ? Math.round((correct / quizQuestions.length) * 100) : 0;
-
-    document.getElementById('resScore').textContent = `${rawScore} / ${maxScore}`;
-    document.getElementById('resCorrect').textContent = `Correct: ${correct}`;
-    document.getElementById('resWrong').textContent = `Wrong: ${wrong}`;
-    document.getElementById('resSkip').textContent = `Skipped: ${skip}`;
-
-    const pct = maxScore > 0 ? (rawScore / maxScore) * 100 : 0;
-    document.getElementById('resMsg').textContent = pct >= 85
-      ? "Outstanding! You're operating at top Government Medical College rank pace."
-      : pct >= 60
-      ? "Strong effort! Tighten up the weak questions below to push into 620+ territory."
-      : "Every mistake today is +4 marks saved on NEET day. Review the solutions calmly and keep going!";
-
-    document.getElementById('resSubBars').innerHTML = Object.entries(breakdown).map(([sub, st]) => {
-      const sp = Math.round((st.correct / st.total) * 100);
-      return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span class="text-navy">${sub}</span><span>${st.correct}/${st.total} (${sp}%)</span></div>
-      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="progress-fill h-full bg-emerald-500 rounded-full" style="width:${sp}%"></div></div></div>`;
-    }).join('');
-
-    const attempt = {
-      student_id: currentStudent.student_id, test_title: `${currentMode} Practice`, test_mode: currentMode,
-      total_questions: quizQuestions.length, attempted_count: correct + wrong, correct_count: correct,
-      incorrect_count: wrong, unattempted_count: skip, raw_score: rawScore, accuracy, subject_breakdown: breakdown
-    };
-    const localAtts = JSON.parse(localStorage.getItem('neet27_attempts') || '[]');
-    localAtts.unshift(attempt);
-    localStorage.setItem('neet27_attempts', JSON.stringify(localAtts));
-    if (supa) await supa.from('neet_attempts').insert(attempt);
-
-    renderReview('all');
-    showView('result');
-  }
-
-  function renderReview(filter) {
-    document.getElementById('reviewContainer').innerHTML = quizQuestions.map((q, idx) => {
-      const ua = answers[idx];
-      const status = ua === undefined ? 'skip' : ua === q.correct_index ? 'correct' : 'wrong';
-      if (filter !== 'all' && filter !== status) return '';
-      return `<div class="card-smooth p-5 border-l-4 ${status === 'correct' ? 'border-l-emerald-500' : status === 'wrong' ? 'border-l-rose-500' : 'border-l-slate-300'} space-y-2 text-sm">
-        <p class="font-bold text-navy">Q${idx + 1}. ${q.question}</p>
-        <p class="text-xs">Correct: <span class="font-bold text-emerald-700">${String.fromCharCode(65 + q.correct_index)}</span> • Yours: <span class="font-bold ${status === 'correct' ? 'text-emerald-700' : status === 'wrong' ? 'text-rose-600' : 'text-slate-500'}">${ua !== undefined ? String.fromCharCode(65 + ua) : 'Skipped'}</span></p>
-        ${q.explanation ? `<p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">${q.explanation}</p>` : ''}
-      </div>`;
-    }).join('');
-  }
-
-  initSupabase();
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
+bootCloud();
+updateCountdown();
+setInterval(updateCountdown, 1000);
 </script>
 </body>
 </html>
