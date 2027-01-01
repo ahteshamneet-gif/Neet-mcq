@@ -84,7 +84,7 @@
 
     <!-- Main -->
     <main class="flex-1 p-4 md:p-8 overflow-y-auto">
-      <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold"></div>
+      <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold max-w-md"></div>
 
       <!-- OVERVIEW -->
       <section id="tab-overview" class="tab-panel animate-panel space-y-6">
@@ -209,11 +209,22 @@
               </select>
               <input id="qExplanation" type="text" placeholder="Explanation *" class="px-3 py-2 border rounded-xl text-sm" />
             </div>
-            <div class="flex flex-wrap gap-2 items-center bg-slate-50 p-3 rounded-xl border border-dashed">
-              <input id="qImageFile" type="file" accept="image/*" class="text-xs" />
-              <button type="button" onclick="uploadImage()" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold">Upload to GitHub</button>
-              <input id="qImageUrl" oninput="updateLivePreview()" type="text" placeholder="or paste image_url" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
+
+            <!-- Image Uploader (PNG/JPG/JPEG/WebP up to 5 MB) -->
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-dashed border-slate-300 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-600">Diagram Image (PNG, JPG, JPEG, WebP • Max 5 MB)</span>
+                <span id="uploadStatus" class="text-[11px] font-semibold text-slate-500"></span>
+              </div>
+              <input id="qImageFile" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" class="text-xs w-full" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btnUploadGitHub" onclick="uploadImage()" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold disabled:opacity-50">Upload to GitHub</button>
+                <button type="button" id="btnUploadSupa" onclick="uploadImageSupabase()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold disabled:opacity-50">Upload to Supabase Storage</button>
+              </div>
+              <p id="uploadError" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg"></p>
+              <input id="qImageUrl" oninput="updateLivePreview()" type="text" placeholder="Auto-filled after upload, or paste image_url manually" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white" />
             </div>
+
             <button id="saveQBtn" onclick="saveQuestion()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Save Question to Cloud</button>
           </div>
 
@@ -226,7 +237,7 @@
                 <span id="pvDiff" class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">Medium</span>
               </div>
               <p id="pvQuestion" class="text-sm font-semibold text-navy leading-relaxed">Start typing to preview how students will see this question...</p>
-              <img id="pvImg" class="hidden max-h-56 rounded-lg border mx-auto" />
+              <img id="pvImg" class="hidden max-h-56 w-auto rounded-lg border mx-auto" alt="Question diagram preview" />
               <div id="pvOptions" class="space-y-2 text-sm"></div>
             </div>
           </div>
@@ -265,7 +276,7 @@
                 <th class="p-3.5">Subject / Chapter</th>
                 <th class="p-3.5">Question</th>
                 <th class="p-3.5">Type / Diff</th>
-                <th class="p-3.5">Img</th>
+                <th class="p-3.5">Image</th>
                 <th class="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -278,10 +289,10 @@
       <section id="tab-bulk" class="tab-panel hidden space-y-6">
         <div>
           <h2 class="text-2xl font-bold text-navy">Safe Bulk Import / Export</h2>
-          <p class="text-sm text-slate-500">Step 1 validates and previews without saving. Step 2 inserts only valid, non-duplicate questions.</p>
+          <p class="text-sm text-slate-500">Step 1 validates and previews without saving. Editing or clearing the box resets the preview automatically.</p>
         </div>
         <div class="card-smooth p-5 space-y-4">
-          <textarea id="bulkJson" rows="8" placeholder='[{"subject":"Physics","topic":"Kinematics","question":"...","options":["...","...","...","..."],"correct_index":1,"explanation":"..."}]' class="w-full p-4 border rounded-xl font-mono text-xs bg-slate-50"></textarea>
+          <textarea id="bulkJson" oninput="invalidateBulkPreview()" rows="8" placeholder='[{"subject":"Physics","topic":"Kinematics","question":"...","options":["...","...","...","..."],"correct_index":1,"explanation":"..."}]' class="w-full p-4 border rounded-xl font-mono text-xs bg-slate-50"></textarea>
           <div class="flex flex-wrap gap-3">
             <button onclick="validateAndPreview()" class="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:opacity-90">1. Validate & Preview</button>
             <button id="confirmImportBtn" onclick="confirmImport()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">2. Confirm Import</button>
@@ -333,6 +344,11 @@ const CHAPTERS = {
   Zoology: ['Animal Kingdom','Structural Organisation in Animals','Biomolecules','Breathing and Exchange of Gases','Body Fluids and Circulation','Excretory Products','Locomotion and Movement','Neural Control and Coordination','Chemical Coordination','Human Reproduction','Reproductive Health','Evolution','Human Health and Disease','Biotechnology: Principles and Processes','Biotechnology and its Applications','Organisms and Populations']
 };
 
+const ALLOWED_IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp'];
+const ALLOWED_IMAGE_MIME = ['image/png', 'image/jpeg', 'image/webp'];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+const SUPA_BUCKET = 'neet-images';
+
 let adminToken = sessionStorage.getItem('nml_admin_token') || '';
 let supa = null, examDateStr = '2027-05-02T14:00:00';
 let students = [], questions = [], scheduled = [], attempts = [];
@@ -351,10 +367,10 @@ async function sha256(str) {
 function toast(msg, type = 'success') {
   const el = document.getElementById('toast');
   el.textContent = msg;
-  el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
+  el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-semibold max-w-md ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`;
   el.classList.remove('hidden');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
 }
 
 function toggleSidebar() { document.getElementById('sidebar').classList.toggle('hidden'); }
@@ -497,7 +513,7 @@ function updateLivePreview() {
   document.getElementById('pvDiff').textContent = document.getElementById('qDifficulty').value;
   document.getElementById('pvQuestion').textContent = q;
   const pvImg = document.getElementById('pvImg');
-  if (img) { pvImg.src = img; pvImg.classList.remove('hidden'); } else pvImg.classList.add('hidden');
+  if (img) { pvImg.src = img; pvImg.classList.remove('hidden'); } else { pvImg.removeAttribute('src'); pvImg.classList.add('hidden'); }
   document.getElementById('pvOptions').innerHTML = [0,1,2,3].map(i => {
     const val = document.getElementById(`qOpt${i}`).value || `Option ${String.fromCharCode(65+i)}`;
     return `<div class="px-3 py-2 rounded-lg border border-slate-200"><strong class="mr-2 text-emerald-700">${String.fromCharCode(65+i)}.</strong>${esc(val)}</div>`;
@@ -510,6 +526,106 @@ function updateLivePreview() {
   }
 }
 
+// ---------- IMAGE VALIDATION & UPLOADS ----------
+function setUploadUI(busy, statusText = '', errorText = '') {
+  document.getElementById('btnUploadGitHub').disabled = busy;
+  document.getElementById('btnUploadSupa').disabled = busy;
+  document.getElementById('uploadStatus').textContent = statusText;
+  const errEl = document.getElementById('uploadError');
+  if (errorText) { errEl.textContent = errorText; errEl.classList.remove('hidden'); }
+  else { errEl.textContent = ''; errEl.classList.add('hidden'); }
+}
+
+function validateSelectedImage() {
+  const file = document.getElementById('qImageFile').files[0];
+  if (!file) {
+    setUploadUI(false, '', 'Please select an image file first (PNG, JPG, JPEG, or WebP).');
+    return null;
+  }
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!ALLOWED_IMAGE_EXT.includes(ext) || (file.type && !ALLOWED_IMAGE_MIME.includes(file.type.toLowerCase()))) {
+    setUploadUI(false, '', `Invalid file type "${file.name}". Only PNG, JPG, JPEG, or WebP images are accepted.`);
+    return null;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    const mb = (file.size / (1024 * 1024)).toFixed(2);
+    setUploadUI(false, '', `File is too large (${mb} MB). Maximum allowed size is 5 MB.`);
+    return null;
+  }
+  return file;
+}
+
+function makeUniqueFilename(originalName) {
+  const ext = (originalName.split('.').pop() || 'png').toLowerCase();
+  const base = originalName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'diagram';
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `${Date.now()}_${rand}_${base}.${ext}`;
+}
+
+async function uploadImage() {
+  const file = validateSelectedImage();
+  if (!file) return;
+  setUploadUI(true, 'Uploading to GitHub...', '');
+  const reader = new FileReader();
+  reader.onerror = () => setUploadUI(false, '', 'Could not read the selected file.');
+  reader.onload = async () => {
+    try {
+      const res = await fetch('/api/upload-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({
+          filename: file.name,
+          mimeType: file.type,
+          contentBase64: reader.result.split(',')[1]
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status}).`);
+      document.getElementById('qImageUrl').value = data.url;
+      document.getElementById('qImageFile').value = '';
+      updateLivePreview();
+      setUploadUI(false, 'Uploaded to GitHub!', '');
+      toast('Image uploaded to GitHub!');
+    } catch (e) {
+      setUploadUI(false, '', e.message);
+      toast('Upload failed — your question text is safe.', 'error');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function uploadImageSupabase() {
+  if (!supa) { setUploadUI(false, '', 'Supabase is not connected.'); return; }
+  const file = validateSelectedImage();
+  if (!file) return;
+  setUploadUI(true, 'Uploading to Supabase...', '');
+  try {
+    const path = `diagrams/${makeUniqueFilename(file.name)}`;
+    const { error } = await supa.storage.from(SUPA_BUCKET).upload(path, file, {
+      cacheControl: '31536000',
+      upsert: false,
+      contentType: file.type || 'image/png'
+    });
+    if (error) {
+      let msg = error.message || 'Supabase Storage upload failed.';
+      if (/bucket not found/i.test(msg)) msg = `Bucket "${SUPA_BUCKET}" does not exist yet. Run the Supabase Storage SQL to create it.`;
+      else if (/row-level security|policy/i.test(msg)) msg = `Storage upload blocked by RLS policy on "${SUPA_BUCKET}". Run the storage policy SQL in Supabase.`;
+      throw new Error(msg);
+    }
+    const { data: pub } = supa.storage.from(SUPA_BUCKET).getPublicUrl(path);
+    if (!pub || !pub.publicUrl) throw new Error('Could not get public URL from Supabase Storage.');
+    document.getElementById('qImageUrl').value = pub.publicUrl;
+    document.getElementById('qImageFile').value = '';
+    updateLivePreview();
+    setUploadUI(false, 'Uploaded to Supabase!', '');
+    toast('Image uploaded to Supabase Storage!');
+  } catch (e) {
+    setUploadUI(false, '', e.message);
+    toast('Upload failed — your question text is safe.', 'error');
+  }
+}
+
+// ---------- STUDENTS ----------
 function autoGenStudent() {
   document.getElementById('stuId').value = `NML27-${Math.floor(1000 + Math.random() * 9000)}`;
   document.getElementById('stuPass').value = `Neet@${Math.floor(1000 + Math.random() * 9000)}`;
@@ -562,27 +678,7 @@ function exportStudentsCsv() {
   a.click();
 }
 
-async function uploadImage() {
-  const file = document.getElementById('qImageFile').files[0];
-  if (!file) return toast('Select an image file first.', 'warn');
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      const res = await fetch('/api/upload-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
-        body: JSON.stringify({ filename: file.name, contentBase64: reader.result.split(',')[1] })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
-      document.getElementById('qImageUrl').value = data.url;
-      updateLivePreview();
-      toast('Image uploaded to GitHub!');
-    } catch (e) { toast('Upload error: ' + e.message, 'error'); }
-  };
-  reader.readAsDataURL(file);
-}
-
+// ---------- QUESTIONS ----------
 async function saveQuestion() {
   if (!supa) return toast('Database not connected.', 'error');
   const chapSel = document.getElementById('qChapter').value;
@@ -632,6 +728,7 @@ function editQuestion(id) {
   document.getElementById('qCorrect').value = q.correct_index;
   document.getElementById('qExplanation').value = q.explanation || '';
   document.getElementById('qImageUrl').value = q.image_url || '';
+  setUploadUI(false, q.image_url ? 'Existing image preserved' : '', '');
   document.getElementById('saveQBtn').textContent = 'Update Question in Cloud';
   document.getElementById('cancelEditBtn').classList.remove('hidden');
   updateLivePreview();
@@ -640,8 +737,9 @@ function editQuestion(id) {
 
 function resetQForm() {
   editingId = null;
-  ['qText','qOpt0','qOpt1','qOpt2','qOpt3','qExplanation','qImageUrl','qPyqYear','qChapterCustom'].forEach(id => document.getElementById(id).value = '');
+  ['qText','qOpt0','qOpt1','qOpt2','qOpt3','qExplanation','qImageUrl','qPyqYear','qChapterCustom','qImageFile'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('qClassLevel').value = '';
+  setUploadUI(false, '', '');
   document.getElementById('saveQBtn').textContent = 'Save Question to Cloud';
   document.getElementById('cancelEditBtn').classList.add('hidden');
   updateLivePreview();
@@ -655,7 +753,15 @@ async function deleteQuestion(id) {
   toast('Question deleted.');
 }
 
+// ---------- SAFE BULK IMPORT ----------
 function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+function invalidateBulkPreview() {
+  previewValid = [];
+  document.getElementById('previewPanel').classList.add('hidden');
+  document.getElementById('pvMessages').innerHTML = '';
+  document.getElementById('confirmImportBtn').disabled = true;
+}
 
 function validateAndPreview() {
   previewValid = [];
@@ -664,13 +770,18 @@ function validateAndPreview() {
   const pvMsgs = document.getElementById('pvMessages');
   document.getElementById('importResultPanel').classList.add('hidden');
 
+  if (!raw) {
+    invalidateBulkPreview();
+    return toast('Paste JSON questions first.', 'warn');
+  }
+
   let arr;
   try {
     arr = JSON.parse(raw);
     if (!Array.isArray(arr)) throw new Error('JSON must be an array [ ... ]');
   } catch (e) {
-    toast('Invalid JSON: ' + e.message, 'error');
-    return;
+    invalidateBulkPreview();
+    return toast('Invalid JSON: ' + e.message, 'error');
   }
 
   const existingKeys = new Set(questions.map(q => `${q.subject}|${norm(q.question)}`));
@@ -759,7 +870,7 @@ async function confirmImport() {
   resEl.innerHTML = `<strong>Synced to Supabase!</strong> Inserted: <strong>${inserted}</strong> | Failed: <strong>${failed}</strong> | New Total: <strong>${questions.length}</strong><br/><span class="text-xs">${breakdown}</span>`;
   resEl.classList.remove('hidden');
   document.getElementById('bulkJson').value = '';
-  previewValid = [];
+  invalidateBulkPreview();
   toast(`Imported ${inserted} questions to cloud!`);
 }
 
@@ -807,7 +918,7 @@ function renderQuestions() {
     <td class="p-3.5"><span class="font-bold text-navy block">${esc(q.subject)}</span><span class="text-xs text-slate-400">${esc(q.topic || '')}</span></td>
     <td class="p-3.5 max-w-md"><p class="line-clamp-2">${esc(q.question)}</p></td>
     <td class="p-3.5 text-xs"><span class="block font-semibold">${esc(q.q_type || 'Single Correct')}</span><span class="text-slate-400">${esc(q.difficulty || 'Medium')}</span></td>
-    <td class="p-3.5">${q.image_url ? '<span class="text-emerald-600 font-bold text-xs">Yes</span>' : '<span class="text-slate-300 text-xs">—</span>'}</td>
+    <td class="p-3.5">${q.image_url ? `<a href="${esc(q.image_url)}" target="_blank" rel="noopener"><img src="${esc(q.image_url)}" class="w-12 h-10 object-cover rounded border hover:opacity-80" alt="Diagram" /></a>` : '<span class="text-slate-300 text-xs">—</span>'}</td>
     <td class="p-3.5 text-right whitespace-nowrap">
       <button onclick="editQuestion('${esc(q.id)}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-semibold mr-1">Edit</button>
       <button onclick="deleteQuestion('${esc(q.id)}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">Del</button>
