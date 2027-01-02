@@ -36,21 +36,42 @@ export default async function handler(req, res) {
   }
 
   const repo = (process.env.GITHUB_REPO || 'ahteshamneet-gif/Neet-mcq').trim();
-  const branch = (process.env.GITHUB_BRANCH || 'main').trim();
-  const folder = (process.env.GITHUB_FOLDER || 'neet-images').trim().replace(/^\/+|\/+$/g, '');
+  const folder = (process.env.GITHUB_FOLDER || 'images').trim().replace(/^\/+|\/+$/g, '') || 'images';
   const token = (process.env.GITHUB_PAT || '').trim();
 
   if (!token) {
     return res.status(500).json({
-      error: 'GITHUB_PAT is missing in Vercel Environment Variables. Add it and Redeploy.'
+      error: 'HTTP 500: GITHUB_PAT is not set in Vercel Environment Variables.'
     });
+  }
+
+  const ghHeaders = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+
+  // Detect repo's real default branch (fallback to GITHUB_BRANCH env or 'main')
+  let branch = (process.env.GITHUB_BRANCH || '').trim();
+  if (!branch) {
+    try {
+      const repoRes = await fetch(`https://api.github.com/repos/${repo}`, { headers: ghHeaders });
+      if (repoRes.ok) {
+        const repoData = await repoRes.json().catch(() => ({}));
+        branch = repoData.default_branch || 'main';
+      } else {
+        branch = 'main';
+      }
+    } catch (_) {
+      branch = 'main';
+    }
   }
 
   const baseName = String(filename)
     .replace(/\.[^.]+$/, '')
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 40) || 'diagram';
-  const uniqueId = crypto.randomBytes(4).toString('hex');
+  const uniqueId = crypto.randomBytes(6).toString('hex');
   const uniqueName = `${Date.now()}_${uniqueId}_${baseName}.${ext}`;
   const path = `${folder}/${uniqueName}`;
   const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
@@ -59,9 +80,7 @@ export default async function handler(req, res) {
     const ghRes = await fetch(apiUrl, {
       method: 'PUT',
       headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
+        ...ghHeaders,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
@@ -73,21 +92,20 @@ export default async function handler(req, res) {
 
     const data = await ghRes.json().catch(() => ({}));
     if (!ghRes.ok) {
-      const msg = (data.message || '').toLowerCase();
-      let friendly = data.message || `GitHub upload failed (HTTP ${ghRes.status}).`;
-      if (msg.includes('resource not accessible by personal access token')) {
-        friendly = `GitHub token lacks write permission. In GitHub token settings, select repository "${repo}" and set Contents permission to "Read and write", then update GITHUB_PAT in Vercel and Redeploy.`;
-      } else if (ghRes.status === 401 || msg.includes('bad credentials')) {
-        friendly = 'GitHub token is invalid or expired. Generate a new token, update GITHUB_PAT in Vercel, and Redeploy.';
-      } else if (ghRes.status === 404) {
-        friendly = `Repository "${repo}" or branch "${branch}" was not found (or token cannot see it). Check GITHUB_REPO and GITHUB_BRANCH in Vercel.`;
-      }
-      return res.status(ghRes.status).json({ error: friendly });
+      const rawMsg = data.message || 'Unknown GitHub API error';
+      return res.status(ghRes.status).json({
+        error: `GitHub HTTP ${ghRes.status}: ${rawMsg}`,
+        status: ghRes.status,
+        githubMessage: rawMsg,
+        repo,
+        branch,
+        path
+      });
     }
 
     const rawUrl = `https://raw.githubusercontent.com/${repo}/${branch}/${path}`;
-    return res.status(200).json({ url: rawUrl, path, filename: uniqueName });
+    return res.status(200).json({ url: rawUrl, path, branch, filename: uniqueName });
   } catch (err) {
-    return res.status(500).json({ error: 'Network error while uploading to GitHub: ' + (err.message || 'Unknown error') });
+    return res.status(500).json({ error: `Network error uploading to GitHub: ${err.message || 'Unknown'}` });
   }
 }
