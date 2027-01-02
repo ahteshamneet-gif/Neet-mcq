@@ -152,7 +152,7 @@
         <div class="flex justify-between items-center">
           <div>
             <h2 class="text-2xl font-bold text-navy">Question Bank</h2>
-            <p class="text-sm text-slate-500">Images upload exclusively to GitHub (`ahteshamneet-gif/Neet-mcq`).</p>
+            <p class="text-sm text-slate-500">Images upload exclusively to GitHub (<code>ahteshamneet-gif/Neet-mcq</code>).</p>
           </div>
           <button id="cancelEditBtn" onclick="resetQForm()" class="hidden px-4 py-2 rounded-xl bg-slate-200 text-xs font-semibold">Cancel Edit</button>
         </div>
@@ -208,7 +208,6 @@
               <input id="qExplanation" type="text" placeholder="Explanation *" class="px-3 py-2 border rounded-xl text-sm" />
             </div>
 
-            <!-- GitHub-Only Image Uploader -->
             <div class="bg-slate-50 p-3.5 rounded-xl border border-dashed border-slate-300 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-slate-600">Diagram Image (PNG, JPG, JPEG, WebP • Max 5 MB)</span>
@@ -280,11 +279,11 @@
         </div>
       </section>
 
-      <!-- BULK IMPORT WITH IMAGES (ZIP OR JSON + IMAGES) -->
+      <!-- BULK IMPORT WITH IMAGES -->
       <section id="tab-bulk" class="tab-panel hidden space-y-6">
         <div>
           <h2 class="text-2xl font-bold text-navy">Safe Bulk Import (+ GitHub Images)</h2>
-          <p class="text-sm text-slate-500">Upload a <strong>.zip</strong> (containing <code>questions.json</code> + images), OR paste JSON and select multiple image files below. Images are uploaded to <strong>GitHub only</strong>.</p>
+          <p class="text-sm text-slate-500">Upload a <strong>.zip</strong> (containing <code>questions.json</code> + images), OR paste JSON and select multiple image files below. Images upload to <strong>GitHub only</strong>.</p>
         </div>
 
         <div class="card-smooth p-5 space-y-4">
@@ -352,14 +351,26 @@
         <div id="testsList" class="space-y-3"></div>
       </section>
 
-      <!-- SETTINGS -->
+      <!-- SETTINGS & GITHUB TOKEN DIAGNOSTIC -->
       <section id="tab-settings" class="tab-panel hidden space-y-6">
         <h2 class="text-2xl font-bold text-navy">Cloud Sync & Settings</h2>
+
+        <div class="card-smooth p-6 space-y-4 text-sm">
+          <div>
+            <h3 class="font-bold text-navy">GitHub Token Diagnostic Test</h3>
+            <p class="text-slate-500 text-xs mt-1">Calls <code>/api/github-test</code> to check if <code>GITHUB_PAT</code> is set, which account it belongs to, whether it sees <code>ahteshamneet-gif/Neet-mcq</code>, and performs a real create + delete write test. The token is never returned to the browser.</p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button id="btnTestGithubToken" onclick="runGithubTokenTest()" class="px-5 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:opacity-90 disabled:opacity-50">Test GitHub Token</button>
+          </div>
+          <div id="githubTestResult" class="hidden p-4 rounded-xl border text-xs space-y-2"></div>
+        </div>
+
         <div class="card-smooth p-6 space-y-3 text-sm">
-          <p><strong>Cloud Status:</strong> <span id="settingsCloudState" class="font-bold text-navy">Checking...</span></p>
+          <p><strong>Supabase Cloud Status:</strong> <span id="settingsCloudState" class="font-bold text-navy">Checking...</span></p>
           <p class="text-slate-500 text-xs">Supabase stores only question data and the public GitHub <code>image_url</code>. Images are stored exclusively in GitHub (<code>ahteshamneet-gif/Neet-mcq</code>).</p>
           <div class="flex flex-wrap gap-3 pt-2">
-            <button onclick="loadAllFromCloud()" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold">Re-sync Everything from Supabase</button>
+            <button onclick="loadAllFromCloud()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Re-sync Everything from Supabase</button>
           </div>
         </div>
       </section>
@@ -383,9 +394,7 @@ let adminToken = sessionStorage.getItem('nml_admin_token') || '';
 let supa = null, examDateStr = '2027-05-02T14:00:00';
 let students = [], questions = [], scheduled = [], attempts = [];
 let editingId = null;
-
-// Bulk import state
-let bulkImageMap = new Map(); // lowercase basename -> { name, mimeType, base64, size, previewUrl }
+let bulkImageMap = new Map();
 let previewValid = [];
 
 function esc(s) {
@@ -414,6 +423,50 @@ function setSyncStatus(state, text) {
   const color = state === 'ok' ? 'emerald' : state === 'syncing' ? 'sky' : 'rose';
   badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-${color}-400"></span><span class="text-${color}-300 font-semibold">${esc(text)}</span>`;
   if (sState) sState.textContent = text;
+}
+
+// ---------- GITHUB TOKEN DIAGNOSTIC ----------
+async function runGithubTokenTest() {
+  const btn = document.getElementById('btnTestGithubToken');
+  const box = document.getElementById('githubTestResult');
+  btn.disabled = true;
+  btn.textContent = 'Testing...';
+  box.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 space-y-2';
+  box.textContent = 'Running live GitHub API check & write test...';
+  box.classList.remove('hidden');
+
+  try {
+    const res = await fetch('/api/github-test', {
+      method: 'POST',
+      headers: { 'x-admin-token': adminToken }
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      box.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 space-y-1';
+      box.innerHTML = `<strong>HTTP ${res.status}:</strong> ${esc(d.error || 'Request failed')}`;
+      return;
+    }
+    const ok = d.writeTest === 'PASS';
+    box.className = `p-4 rounded-xl border text-xs space-y-2 ${ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`;
+    box.innerHTML = `
+      <div class="font-bold text-sm">${esc(d.summary)}</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[11px] pt-1 opacity-90">
+        <div>Repo: ${esc(d.targetRepo)}</div>
+        <div>Folder: ${esc(d.targetFolder)}/</div>
+        <div>Token Prefix: ${esc(d.tokenPrefix)} (len ${esc(d.tokenLength)})</div>
+        <div>Default Branch: ${esc(d.defaultBranch || 'unknown')}</div>
+        <div>Permissions: ${esc(JSON.stringify(d.permissions || {}))}</div>
+        <div>OAuth Scopes: ${esc(d.oauthScopes || 'none (fine-grained)')}</div>
+        <div class="sm:col-span-2">Accepted GH Perms: ${esc(d.acceptedGithubPermissions || 'none')}</div>
+      </div>
+    `;
+  } catch (e) {
+    box.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800';
+    box.textContent = 'Network error: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Test GitHub Token';
+  }
 }
 
 async function verifyAdminGate() {
@@ -558,7 +611,6 @@ function updateLivePreview() {
   }
 }
 
-// ---------- MANUAL GITHUB IMAGE UPLOAD ----------
 function setUploadUI(busy, statusText = '', errorText = '') {
   document.getElementById('btnUploadGitHub').disabled = busy;
   document.getElementById('uploadStatus').textContent = statusText;
@@ -585,7 +637,7 @@ async function uploadToGitHubApi(filename, mimeType, contentBase64) {
     body: JSON.stringify({ filename, mimeType, contentBase64 })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `GitHub upload failed (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(data.error || `GitHub HTTP ${res.status}`);
   return data.url;
 }
 
@@ -613,7 +665,6 @@ async function uploadImage() {
   reader.readAsDataURL(file);
 }
 
-// ---------- STUDENTS ----------
 function autoGenStudent() {
   document.getElementById('stuId').value = `NML27-${Math.floor(1000 + Math.random() * 9000)}`;
   document.getElementById('stuPass').value = `Neet@${Math.floor(1000 + Math.random() * 9000)}`;
@@ -666,7 +717,6 @@ function exportStudentsCsv() {
   a.click();
 }
 
-// ---------- QUESTIONS ----------
 async function saveQuestion() {
   if (!supa) return toast('Database not connected.', 'error');
   const chapSel = document.getElementById('qChapter').value;
@@ -741,7 +791,7 @@ async function deleteQuestion(id) {
   toast('Question deleted.');
 }
 
-// ---------- BULK IMPORT WITH IMAGES (ZIP + MULTI-FILE) ----------
+// ---------- BULK IMPORT WITH IMAGES ----------
 function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function extToMime(ext) {
   if (ext === 'png') return 'image/png';
@@ -783,12 +833,7 @@ async function handleBulkZipSelected() {
         if (ALLOWED_IMAGE_EXT.includes(ext)) {
           const base64 = await entry.async('base64');
           const mimeType = extToMime(ext);
-          bulkImageMap.set(lower, {
-            name: base,
-            mimeType,
-            base64,
-            previewUrl: `data:${mimeType};base64,${base64}`
-          });
+          bulkImageMap.set(lower, { name: base, mimeType, base64, previewUrl: `data:${mimeType};base64,${base64}` });
           imgCount++;
         }
       }
@@ -839,10 +884,7 @@ function validateAndPreview() {
   document.getElementById('importResultPanel').classList.add('hidden');
   document.getElementById('bulkProgress').textContent = '';
 
-  if (!raw) {
-    invalidateBulkPreview();
-    return toast('Paste JSON or upload a ZIP first.', 'warn');
-  }
+  if (!raw) { invalidateBulkPreview(); return toast('Paste JSON or upload a ZIP first.', 'warn'); }
 
   let arr;
   try {
@@ -881,13 +923,12 @@ function validateAndPreview() {
       warns.push(`Non-standard chapter "${item.topic}"`);
     }
 
-    // Image matching logic
     const imgFileName = item.image_file ? String(item.image_file).trim() : '';
     const existingUrl = item.image_url ? String(item.image_url).trim() : '';
     let matchedImg = null;
     if (imgFileName) {
       matchedImg = bulkImageMap.get(imgFileName.toLowerCase()) || null;
-      if (!matchedImg) errs.push(`Image missing: "${imgFileName}" not found in ZIP/selected files`);
+      if (!matchedImg) errs.push(`Image missing: "${imgFileName}" not found`);
     }
     if ((item.q_type === 'Diagram-Based') && !existingUrl && !matchedImg) {
       errs.push('Diagram-Based question requires image_file or image_url');
@@ -901,28 +942,14 @@ function validateAndPreview() {
 
     if (errs.length) {
       errCount++;
-      rowsHtml.push(`<tr class="bg-rose-50/60">
-        <td class="p-2.5 font-mono">${n}</td>
-        <td class="p-2.5 font-bold text-rose-700">ERROR</td>
-        <td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td>
-        <td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td>
-        <td class="p-2.5">${thumbHtml}</td>
-        <td class="p-2.5 text-rose-700">${esc(errs.join('; '))}</td>
-      </tr>`);
+      rowsHtml.push(`<tr class="bg-rose-50/60"><td class="p-2.5 font-mono">${n}</td><td class="p-2.5 font-bold text-rose-700">ERROR</td><td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td><td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td><td class="p-2.5">${thumbHtml}</td><td class="p-2.5 text-rose-700">${esc(errs.join('; '))}</td></tr>`);
       return;
     }
 
     const key = `${item.subject}|${norm(item.question)}`;
     if (existingKeys.has(key) || seenInPaste.has(key)) {
       dupCount++;
-      rowsHtml.push(`<tr class="bg-amber-50/60">
-        <td class="p-2.5 font-mono">${n}</td>
-        <td class="p-2.5 font-bold text-amber-700">DUPLICATE</td>
-        <td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td>
-        <td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td>
-        <td class="p-2.5">${thumbHtml}</td>
-        <td class="p-2.5 text-amber-700">Already exists (skipped)</td>
-      </tr>`);
+      rowsHtml.push(`<tr class="bg-amber-50/60"><td class="p-2.5 font-mono">${n}</td><td class="p-2.5 font-bold text-amber-700">DUPLICATE</td><td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td><td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td><td class="p-2.5">${thumbHtml}</td><td class="p-2.5 text-amber-700">Already exists (skipped)</td></tr>`);
       return;
     }
     seenInPaste.add(key);
@@ -946,14 +973,7 @@ function validateAndPreview() {
       }
     });
 
-    rowsHtml.push(`<tr class="bg-emerald-50/40">
-      <td class="p-2.5 font-mono">${n}</td>
-      <td class="p-2.5 font-bold text-emerald-700">VALID</td>
-      <td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td>
-      <td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td>
-      <td class="p-2.5">${thumbHtml}</td>
-      <td class="p-2.5 text-sky-700">${esc(warns.join('; '))}</td>
-    </tr>`);
+    rowsHtml.push(`<tr class="bg-emerald-50/40"><td class="p-2.5 font-mono">${n}</td><td class="p-2.5 font-bold text-emerald-700">VALID</td><td class="p-2.5">${esc(item.subject)} / ${esc(item.topic)}</td><td class="p-2.5 max-w-xs truncate">${esc(item.question)}</td><td class="p-2.5">${thumbHtml}</td><td class="p-2.5 text-sky-700">${esc(warns.join('; '))}</td></tr>`);
   });
 
   document.getElementById('pvValidCount').textContent = `Valid: ${previewValid.length}`;
@@ -976,18 +996,17 @@ async function confirmImport() {
   const failReasons = [];
   const readyToInsert = [];
 
-  // 1. Upload matched images to GitHub one by one (skip only the failed row)
   for (let i = 0; i < previewValid.length; i++) {
     const entry = previewValid[i];
     if (entry.matchedImg) {
-      const imgNum = ++imagesUploaded;
+      const imgNum = imagesUploaded + 1;
       prog.textContent = `Uploading image ${imgNum}/${imgItems.length} to GitHub...`;
       try {
         const ghUrl = await uploadToGitHubApi(entry.matchedImg.name, entry.matchedImg.mimeType, entry.matchedImg.base64);
         entry.payload.image_url = ghUrl;
+        imagesUploaded++;
         readyToInsert.push(entry.payload);
       } catch (e) {
-        imagesUploaded--;
         imgFailed++;
         failReasons.push(`Q${entry.rowNum} image failed (${entry.matchedImg.name}): ${e.message}`);
       }
@@ -996,18 +1015,13 @@ async function confirmImport() {
     }
   }
 
-  // 2. Insert valid questions with final GitHub image_url into Supabase
   prog.textContent = `Saving ${readyToInsert.length} questions to Supabase...`;
   const chunk = 50;
   for (let i = 0; i < readyToInsert.length; i += chunk) {
     const slice = readyToInsert.slice(i, i + chunk);
     const { data, error } = await supa.from('neet_questions').insert(slice).select();
-    if (error) {
-      dbFailed += slice.length;
-      failReasons.push(`Supabase batch error: ${error.message}`);
-    } else {
-      inserted += (data ? data.length : slice.length);
-    }
+    if (error) { dbFailed += slice.length; failReasons.push(`Supabase batch error: ${error.message}`); }
+    else inserted += (data ? data.length : slice.length);
   }
 
   await loadAllFromCloud();
